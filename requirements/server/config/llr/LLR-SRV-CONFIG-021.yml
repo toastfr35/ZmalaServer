@@ -9,6 +9,8 @@ links:
 normative: true
 ref: ''
 references:
+- path: zmala_server/tv-logos.js
+  type: file
 - path: zmala_server/television.js
   type: file
 - path: tests/server/LLT/http-policy.test.js
@@ -29,6 +31,8 @@ reviewed: null
 scope: Core
 text: |
   Separate television reports shall accept only enrolled terminal identities.
+  Reports may request PNG logos for up to ten reported service IDs. Resolve
+  names against the shipped catalogue and omit unmatched stations.
   Administrators may queue TV enablement, scanning, visible service selection,
   scheduling, cancellation and deletion. Retain each request until acknowledged.
   Local writes shall permit only language, automatic answer, framing, volume,

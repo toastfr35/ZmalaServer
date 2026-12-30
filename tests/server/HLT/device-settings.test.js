@@ -41,6 +41,18 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
         })
       ).json();
     assert.equal((await sync(report)).command, null);
+    const artwork = await sync({
+      ...report,
+      channels: ['BBC ONE NE&C', 'France 3 Bretagne', 'Unknown'].map((name, i) => ({
+        id: i + 1,
+        name,
+        visible: true,
+      })),
+      wantLogos: [1, 2, 3, 4],
+    });
+    assert.deepEqual(Object.keys(artwork.logos), ['1', '2']);
+    assert.ok(artwork.logos[1].startsWith('iVBOR'));
+    await sync(report);
     assert.throws(() => tv.manage({ action: 'select', visible: [2] }));
     for (const request of [
       { action: 'scan' },
