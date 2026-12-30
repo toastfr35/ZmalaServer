@@ -2440,7 +2440,19 @@ function buildTelevision(section, id) {
       ),
     );
     form.onsubmit = (e) => e.preventDefault();
-    if (boxes.length) body.append(el('h3', 'New recording'), form);
+    if (boxes.length) {
+      const manual = el('details', null, 'tv-channels');
+      manual.append(el('summary', 'Enter recording times manually'), form);
+      body.append(
+        actionButton(
+          'New recording',
+          () => openRecordingGuide(url, report, refresh),
+          'primary',
+          'plus',
+        ),
+        manual,
+      );
+    }
     body.append(el('h3', 'Recordings (' + report.recordings.length + ')'));
     if (!report.recordings.length) body.append(el('small', 'No recordings scheduled or saved.'));
     for (const r of [...report.recordings].sort((a, b) => a.start - b.start)) {
@@ -2478,6 +2490,175 @@ function buildTelevision(section, id) {
   section.addEventListener('toggle', () => {
     if (section.open) refresh().catch((error) => (body.textContent = error.message));
   });
+}
+
+// @llr LLR-SRV-CONFIG-021
+/** @param {string} url
+ * @param {NonNullable<import('../types/contracts').Television['report']>} report
+ * @param {(request:import('../types/contracts').JsonObject)=>Promise<void>} schedule */
+function openRecordingGuide(url, report, schedule) {
+  const dialog = el('dialog', null, 'tv-guide');
+  dialog.setAttribute('aria-label', 'New recording');
+  const header = el('div', null, 'tv-bar');
+  header.append(
+    el('h2', 'New recording'),
+    actionButton('Close', () => dialog.close()),
+  );
+  const channel = el('select');
+  channel.setAttribute('aria-label', 'Channel');
+  channel.add(new Option('Choose a channel', ''));
+  for (const c of report.channels) channel.add(new Option(c.name, String(c.id)));
+  const label = el('label', 'Channel');
+  label.append(channel);
+  const content = el('div', null, 'tv-programmes');
+  const status = el('small', 'Select a channel to see its TV guide.');
+  status.setAttribute('role', 'status');
+  dialog.append(header, label, status, content);
+  document.body.append(dialog);
+  let revision = 0;
+  dialog.onclose = () => {
+    revision++;
+    dialog.remove();
+  };
+  dialog.showModal();
+  channel.focus();
+
+  /** @param {number} id @param {[number,number,string][]} rows */
+  function show(id, rows) {
+    const day = el('select');
+    day.setAttribute('aria-label', 'Day');
+    const search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Find a programme';
+    search.setAttribute('aria-label', search.placeholder);
+    const tools = el('div', null, 'tv-bar');
+    const list = el('div', null, 'tv-guide-list');
+    const footer = el('div', null, 'tv-guide-choice');
+    const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+    const date = new Intl.DateTimeFormat(undefined, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    });
+    const days = [...new Set(rows.map(([start]) => date.format(start * 1000)))];
+    day.add(new Option('All days', ''));
+    for (const d of days) day.add(new Option(d, d));
+    tools.append(day, search);
+    content.replaceChildren(tools, list, footer);
+    status.textContent =
+      'Choose a programme. Times are shown in ' +
+      Intl.DateTimeFormat().resolvedOptions().timeZone +
+      '.';
+    function filter() {
+      list.replaceChildren();
+      footer.replaceChildren();
+      let last = '';
+      for (const [start, end, title] of rows) {
+        const d = date.format(start * 1000);
+        if (
+          (day.value && d !== day.value) ||
+          !title.toLowerCase().includes(search.value.trim().toLowerCase()) ||
+          end * 1000 <= Date.now()
+        )
+          continue;
+        if (last !== d) list.append(el('h3', d));
+        last = d;
+        const period = time.format(start * 1000) + ' – ' + time.format(end * 1000);
+        const current = start * 1000 <= Date.now();
+        const booked = report.recordings.some(
+          (r) =>
+            ['scheduled', 'recording'].includes(r.state) && r.channel === id && r.start === start,
+        );
+        const button = el('button', null, 'tv-show');
+        button.type = 'button';
+        button.disabled = booked;
+        button.setAttribute('aria-pressed', 'false');
+        button.append(
+          el('span', period),
+          el('strong', title),
+          el(
+            'small',
+            booked ? 'Scheduled' : current ? 'On now' : Math.ceil((end - start) / 60) + ' min',
+          ),
+        );
+        button.onclick = () => {
+          list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+          button.setAttribute('aria-pressed', 'true');
+          const info = el('div', null, 'tv-status');
+          info.append(el('strong', title), el('small', d + ' · ' + period));
+          const save = actionButton(
+            'Schedule recording',
+            async () => {
+              if (end * 1000 <= Date.now()) {
+                filter();
+                return;
+              }
+              channel.disabled = save.disabled = day.disabled = search.disabled = true;
+              list.inert = true;
+              try {
+                await schedule({ action: 'schedule', channel: id, start, end, title });
+                dialog.close();
+              } catch (error) {
+                info.append(
+                  el(
+                    'small',
+                    error instanceof Error ? error.message : 'Could not schedule recording.',
+                  ),
+                );
+                channel.disabled = save.disabled = day.disabled = search.disabled = false;
+                list.inert = false;
+              }
+            },
+            'primary',
+          );
+          footer.replaceChildren(info, save);
+        };
+        list.append(button);
+      }
+      if (!last) list.append(el('p', 'No matching programmes.'));
+      list.scrollTop = 0;
+    }
+    day.onchange = search.oninput = filter;
+    filter();
+  }
+
+  async function load() {
+    const request = ++revision;
+    const id = Number(channel.value);
+    content.replaceChildren();
+    if (!id) {
+      status.textContent = 'Select a channel to see its TV guide.';
+      return;
+    }
+    status.textContent = 'Getting the TV guide from the terminal…';
+    const deadline = Date.now() + 20000;
+    while (dialog.open && request === revision) {
+      try {
+        const result = /** @type {{programmes:[number,number,string][]|null}} */ (
+          /** @type {unknown} */ (await api(url + '&guide=' + id))
+        );
+        if (request !== revision || !dialog.open) return;
+        if (result.programmes) {
+          if (result.programmes.length) return show(id, result.programmes);
+          status.textContent =
+            'No listings for this channel. Try another channel or enter times manually.';
+          break;
+        }
+        if (Date.now() >= deadline) {
+          status.textContent =
+            'No guide received. Check the terminal connection and software version.';
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      } catch {
+        if (request !== revision || !dialog.open) return;
+        status.textContent = 'Could not load the TV guide.';
+        break;
+      }
+    }
+    if (request === revision && dialog.open) content.append(actionButton('Retry', load));
+  }
+  channel.onchange = load;
 }
 
 // admin-callbacks.js

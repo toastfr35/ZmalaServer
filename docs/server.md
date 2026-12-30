@@ -292,7 +292,12 @@ source address to a local address.
 Installation uses `install-developer-access.py server --user <service-user>`.
 The network dispatcher and boot service rebuild subnet rules after wired address
 changes. Missing addresses leave ordinary SSH blocked rather than allowing all
-sources. Terminal tunnel setup, TV commands and optional C20 viewing are described
+sources. In the terminal's Television section, choose **New recording**, select
+a channel, then choose a programme and confirm **Schedule recording**. The guide
+uses the terminal's cached broadcast listings for up to seven days. Times follow
+the browser's time zone. Use manual entry if no listings are available.
+
+Terminal tunnel setup, TV commands and optional C20 viewing are described
 in the terminal technical guide. Pairing and physical TV tests remain separate.
 
 SD-card images have a separate host-access and provisioning policy owned by

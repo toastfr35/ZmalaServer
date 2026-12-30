@@ -2,7 +2,7 @@
 // @requirements LLR-SRV-DIR-033, LLR-SRV-UI-012, LLR-SRV-UI-013, LLR-SRV-UI-014, LLR-SRV-UI-015, LLR-SRV-UI-017, LLR-SRV-CONFIG-018
 // @environment display
 // @plan Render the actual admin HTML/CSS/controllers in headless Chromium with every API replaced by a deterministic fixture. Verify fixed C10/C20 media information without camera, microphone or speaker selectors. Check GIF guidance and first-frame dimensions against accepted and rejected synthetic files. Check six English pages and sign-in at 320, 390, 700 and 1920 pixels, narrow labelled rows, touch sizes, modal scrolling, focused drafts and editor-local errors/cancellation. Check readable supporting text and desktop action targets, name-first terminal choices, unsaved-state feedback and a save bar that stays within the viewport while scrolled.
-// Switch appearance with the keyboard, verify persistence across navigation, and inspect both themes. Verify Device details is first and the other terminal sections open individually.
+// Switch appearance with the keyboard, verify persistence across navigation, and inspect both themes. Verify channel-first recording selection and exact broadcast times on mobile and desktop. Verify Device details is first and the other terminal sections open individually.
 // Filter the account list and check that re-created rows show a decoded portrait or the account initial.
 // Follow a non-default terminal identifier from Accounts and verify the selected device and subsequent selection on reload.
 // @pass All computed layout and interaction assertions must pass against the mocked API; no live service or account is changed.
@@ -55,6 +55,8 @@ test('admin component fits phones and desktop and preserves modal drafts', async
     microphone: 'old microphone',
     speaker: 'HDMI',
   };
+  const start = Math.floor(Date.now() / 1000) + 3600;
+  let scheduled;
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url()),
       name = url.pathname;
@@ -65,6 +67,21 @@ test('admin component fits phones and desktop and preserves modal drafts', async
       else if (!signedIn) {
         status = 401;
         body = { error: 'Sign in' };
+      } else if (name === '/api/television') {
+        if (route.request().method() === 'POST') scheduled = route.request().postDataJSON();
+        body =
+          url.searchParams.get('guide') === '7'
+            ? { programmes: [[start, start + 1800, 'Evening News']] }
+            : {
+                pending: [],
+                seen: Date.now(),
+                report: {
+                  enabled: true,
+                  scan: 'Complete',
+                  channels: [{ id: 7, name: 'Seven', visible: true }],
+                  recordings: [],
+                },
+              };
       } else if (route.request().method() !== 'GET') {
         if (name === '/api/settings') savedSettings = route.request().postDataJSON();
         status = 409;
@@ -209,6 +226,24 @@ test('admin component fits phones and desktop and preserves modal drafts', async
           await page.locator('.terminal-section[open]').getAttribute('data-section'),
           'device-details',
         );
+        await page.locator('.terminal-section[data-section="television"] > summary').click();
+        await page.getByRole('button', { name: 'New recording', exact: true }).click();
+        const guide = page.locator('dialog.tv-guide');
+        assert.equal(await guide.locator('.tv-show').count(), 0);
+        await guide.getByLabel('Channel', { exact: true }).selectOption('7');
+        await guide.getByText('Evening News').click();
+        assert.ok(await guide.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+        scheduled = null;
+        await guide.getByRole('button', { name: 'Schedule recording' }).click();
+        await guide.waitFor({ state: 'detached' });
+        assert.deepEqual(scheduled, {
+          action: 'schedule',
+          channel: 7,
+          start,
+          end: start + 1800,
+          title: 'Evening News',
+        });
+        await page.locator('.terminal-section[data-section="device-details"] > summary').click();
         const tools = page.locator('.terminal-tools > summary');
         await tools.press('Enter');
         await page.getByRole('button', { name: 'Developer access', exact: true }).waitFor();

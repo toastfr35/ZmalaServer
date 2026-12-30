@@ -93,6 +93,56 @@ function command(input, current) {
   }
   throw Error('Check the channel, recording and time, then refresh.');
 }
+// Listings are short-lived and never block the durable command queue.
+/** @typedef {[number,number,string]} Programme */
+/** @type {Map<string, {expires:number, programmes:Programme[]|null}>} */
+const guides = new Map();
+
+/** @param {string} file @param {Channel} station */
+function guideKey(file, station) {
+  return JSON.stringify([file, station.id, station.name]);
+}
+
+/** @param {string} file @param {Channel[]} channels @param {unknown} response */
+function exchangeGuide(file, channels, response) {
+  const now = Date.now();
+  if (
+    response &&
+    typeof response === 'object' &&
+    'channel' in response &&
+    'programmes' in response
+  ) {
+    const channel = channels.find((c) => c.id === response.channel);
+    const entry = channel && guides.get(guideKey(file, channel));
+    const rows = response.programmes;
+    if (
+      entry &&
+      !entry.programmes &&
+      entry.expires > now &&
+      Array.isArray(rows) &&
+      rows.length <= 1024
+    ) {
+      entry.programmes = rows.map((row) => {
+        if (
+          !Array.isArray(row) ||
+          row.length !== 3 ||
+          positive(row[1]) <= positive(row[0]) ||
+          row[1] - row[0] > 86400 ||
+          row[0] > now / 1000 + 8 * 86400
+        )
+          throw Error('Invalid programme.');
+        return [row[0], row[1], label(row[2])];
+      });
+      entry.expires = now + (rows.length ? 300000 : 15000);
+    }
+  }
+  if (!guides.size) return;
+  return channels.find((c) => {
+    const entry = guides.get(guideKey(file, c));
+    return entry && !entry.programmes && entry.expires > now;
+  })?.id;
+}
+
 /** @param {InstanceType<typeof import('./store').Store>} store @param {string} account */
 // @llr LLR-SRV-CONFIG-021
 function television(store, account) {
@@ -105,10 +155,25 @@ function television(store, account) {
   /** @returns {Television} */
   const load = () => readJson(file, { pending: [] });
   return {
+    /** @param {number} channel */
+    guide(channel) {
+      const station = load().report?.channels.find((c) => c.id === channel);
+      if (!station) throw Error('Choose a reported channel.');
+      const now = Date.now();
+      for (const [key, value] of guides) if (value.expires <= now) guides.delete(key);
+      const key = guideKey(file, station);
+      const cached = guides.get(key);
+      if (cached)
+        return { programmes: cached.programmes?.filter((p) => p[1] > now / 1000) ?? null };
+      if (guides.size >= 64) guides.delete(guides.keys().next().value || '');
+      guides.set(key, { expires: now + 30000, programmes: null });
+      return { programmes: null };
+    },
     /** @param {Data} input */
     sync(input) {
       const tv = load();
       const status = report(input);
+      const wantGuide = exchangeGuide(file, status.channels, input.guide);
       if (tv.pending.length && tv.pending[0].id === input.ack) {
         tv.pending.shift();
         tv.result = label(input.result);
@@ -124,6 +189,7 @@ function television(store, account) {
       }
       return {
         command: tv.pending[0] || null,
+        ...(wantGuide ? { wantGuide } : {}),
         ...(Array.isArray(input.wantLogos)
           ? { logos: require('./tv-logos').channelLogos(status.channels, input.wantLogos) }
           : {}),
