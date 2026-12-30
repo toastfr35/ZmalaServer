@@ -65,6 +65,8 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
       (await sync({ ...report, guide: { channel: 1, programmes } })).wantGuide,
       undefined,
     );
+    // A duplicate response must not overwrite a completed request.
+    await sync({ ...report, guide: { channel: 1, programmes: [] } });
     assert.deepEqual(tv.guide(1).programmes, programmes);
     assert.equal((await sync(report)).wantGuide, undefined);
     const booking = { channel: 1, start, end: start + 1800, title: 'First' };
