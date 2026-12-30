@@ -11,6 +11,11 @@ const { sshStatus, setSsh } = require('../server-ssh');
 async function adminRoutes(req, res, url, context) {
   const { store, sipServer, callbacks, consoleJobs, terminalStatuses, writeBootstrap } = context;
   const v = store.value;
+  if (url.pathname === '/api/television' && ['GET', 'POST'].includes(req.method || '')) {
+    const input = req.method === 'POST' ? await readJson(req, 8192) : undefined;
+    const tv = require('../television').television(store, url.searchParams.get('id') || '');
+    return sendResponse(res, 200, tv.manage(input));
+  }
   if (url.pathname === '/api/server/ssh') {
     if (req.method === 'GET') return sendResponse(res, 200, await sshStatus());
     if (req.method === 'PUT') {

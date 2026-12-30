@@ -2221,7 +2221,9 @@ function buildTerminalCard(id, openSection = 'device-details') {
     'Connection · hardware · account',
   );
   details.append(el('div', null, 'terminal-summary'), buildAssociationForm(card, id));
-  card.append(el('div', null, 'terminal-quick-status'), details, buildDevicesForm(card, id));
+  const tv = terminalSection(card, 'television', 'Television', 'Channels · scan · recordings');
+  buildTelevision(tv, id);
+  card.append(el('div', null, 'terminal-quick-status'), details, tv, buildDevicesForm(card, id));
   for (const section of card.querySelectorAll('details.terminal-section'))
     if (section instanceof HTMLDetailsElement)
       section.open = section.dataset.section === openSection;
@@ -2286,6 +2288,127 @@ function terminalId(card) {
   const id = card.dataset.terminalId;
   if (!id) throw Error('Terminal card has no account identity.');
   return id;
+}
+
+/** @param {HTMLDetailsElement} section @param {string} id */
+function buildTelevision(section, id) {
+  const url = '/api/television?id=' + encodeURIComponent(id);
+  const body = el('div', null, 'terminal-options');
+  section.append(body);
+  /** @param {import('../types/contracts').JsonObject} [input] */
+  async function refresh(input) {
+    const tv = /** @type {import('../types/contracts').Television} */ (
+      /** @type {unknown} */ (await api(url, input ? 'POST' : 'GET', input))
+    );
+    const report = tv.report;
+    body.replaceChildren(actionButton('Refresh', () => refresh()));
+    if (!report) {
+      body.append(el('p', 'Waiting for a TV-capable terminal.'));
+      return;
+    }
+    body.append(
+      el('p', report.scan + ' Â· ' + new Date(tv.seen).toLocaleString()),
+      el('p', tv.pending.length ? tv.pending.length + ' pending' : tv.result || ''),
+      actionButton(report.enabled ? 'Turn TV off' : 'Turn TV on', () =>
+        refresh({ action: 'enable', enabled: !report.enabled }),
+      ),
+      actionButton('Scan channels', () => refresh({ action: 'scan' })),
+    );
+    const channels = el('details');
+    channels.append(
+      el(
+        'summary',
+        'Visible channels (' +
+          report.channels.filter((c) => c.visible).length +
+          ' of ' +
+          report.channels.length +
+          ')',
+      ),
+    );
+    const station = el('select');
+    const boxes = report.channels.map((channel) => {
+      const label = el('label');
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = channel.visible;
+      label.append(box, document.createTextNode(channel.name));
+      channels.append(label);
+      station.add(new Option(channel.name, String(channel.id)));
+      return box;
+    });
+    channels.append(
+      actionButton('Save channels', () =>
+        refresh({
+          action: 'select',
+          visible: report.channels.filter((_, i) => boxes[i].checked).map((c) => c.id),
+        }),
+      ),
+    );
+    body.append(channels);
+    const form = el('form');
+    /** @param {string} name @param {HTMLInputElement | HTMLSelectElement} field */
+    function field(name, field) {
+      const label = el('label', name);
+      label.append(field);
+      form.append(label);
+      field.required = true;
+    }
+    const start = el('input'),
+      end = el('input'),
+      title = el('input');
+    start.type = end.type = 'datetime-local';
+    title.maxLength = 120;
+    field('Channel', station);
+    field('Title', title);
+    field('Start (local time)', start);
+    field('End (local time)', end);
+    form.append(
+      actionButton('Schedule recording', async () => {
+        if (!form.reportValidity()) return;
+        await refresh({
+          action: 'schedule',
+          title: title.value,
+          channel: Number(station.value),
+          start: new Date(start.value).getTime() / 1000,
+          end: new Date(end.value).getTime() / 1000,
+        });
+      }),
+    );
+    form.onsubmit = (e) => e.preventDefault();
+    if (boxes.length) body.append(form);
+    for (const r of report.recordings) {
+      const row = el('div');
+      const name = report.channels.find((c) => c.id === r.channel)?.name || String(r.channel);
+      row.append(
+        el(
+          'p',
+          r.title +
+            ' Â· ' +
+            name +
+            ' Â· ' +
+            new Date(r.start * 1000).toLocaleString() +
+            ' Â· ' +
+            r.state,
+        ),
+      );
+      const cancel = ['scheduled', 'recording'].includes(r.state);
+      const label = cancel ? 'Cancel recording' : 'Delete recording';
+      row.append(
+        actionButton(label, () =>
+          confirm(
+            label + '?',
+            r.title,
+            () => refresh({ action: cancel ? 'cancel' : 'delete', recording: r.id }),
+            label,
+          ),
+        ),
+      );
+      body.append(row);
+    }
+  }
+  section.addEventListener('toggle', () => {
+    if (section.open) refresh().catch((error) => (body.textContent = error.message));
+  });
 }
 
 // admin-callbacks.js
