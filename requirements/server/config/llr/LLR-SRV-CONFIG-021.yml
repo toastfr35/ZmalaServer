@@ -27,6 +27,8 @@ references:
   type: file
 - path: zmala_server/validation.js
   type: file
+- path: zmala_server/web/admin-terminals.js
+  type: file
 reviewed: null
 scope: Core
 text: |
@@ -35,6 +37,11 @@ text: |
   names against the shipped catalogue and omit unmatched stations.
   Administrators may queue TV enablement, scanning, visible service selection,
   scheduling, cancellation and deletion. Retain each request until acknowledged.
+  New recordings shall offer a channel-first TV guide with day and title
+  filters and explicit scheduling at the programme's original times. Request
+  listings only from the selected terminal for a reported service. Cache at
+  most 1024 listings per service for up to five minutes independently of
+  command delivery. Retain manual scheduling for missing listings.
   Local writes shall permit only language, automatic answer, framing, volume,
   ringtone, portrait count, TV timeout, USB power mode, TV model and TV test
   results fields. Results shall belong to the enrolled device and selected
@@ -44,4 +51,5 @@ text: |
   return 409 before mutation. An unchanged retry shall preserve the revision and
   still wait for persistence.
 verification: |
+  Verify channel selection, guide replies and scheduling from a programme.
   Interleave local and administrator writes. Test forbidden fields, mismatched expected keys, conflicts, unchanged retries and delayed persistence. Check USB and TV preferences, model changes, result binding and structural equality of retried results.

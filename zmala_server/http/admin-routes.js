@@ -14,6 +14,8 @@ async function adminRoutes(req, res, url, context) {
   if (url.pathname === '/api/television' && ['GET', 'POST'].includes(req.method || '')) {
     const input = req.method === 'POST' ? await readJson(req, 8192) : undefined;
     const tv = require('../television').television(store, url.searchParams.get('id') || '');
+    if (req.method === 'GET' && url.searchParams.has('guide'))
+      return sendResponse(res, 200, tv.guide(Number(url.searchParams.get('guide'))));
     return sendResponse(res, 200, tv.manage(input));
   }
   if (url.pathname === '/api/server/ssh') {

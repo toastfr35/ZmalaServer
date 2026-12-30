@@ -1,7 +1,7 @@
 // @test S-HLT-010
 // @requirements HLR-SRV-CONFIG-014, HLR-SRV-CONFIG-015
 // @environment portable
-// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
+// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
 // @pass All named assertion cases must pass; skips and visual/hardware checks are recorded separately.
 
 'use strict';
@@ -53,6 +53,20 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
     assert.deepEqual(Object.keys(artwork.logos), ['1', '2']);
     assert.ok(artwork.logos[1].startsWith('iVBOR'));
     await sync(report);
+    assert.throws(() => tv.guide(77));
+    assert.equal(tv.guide(1).programmes, null);
+    assert.equal((await sync(report)).wantGuide, 1);
+    const start = Math.floor(Date.now() / 1000) + 3600;
+    const programmes = [[start, start + 1800, 'Evening News']];
+    assert.throws(() =>
+      tv.sync({ ...report, guide: { channel: 1, programmes: [[start, start, 'Bad']] } }),
+    );
+    assert.equal(
+      (await sync({ ...report, guide: { channel: 1, programmes } })).wantGuide,
+      undefined,
+    );
+    assert.deepEqual(tv.guide(1).programmes, programmes);
+    assert.equal((await sync(report)).wantGuide, undefined);
     assert.throws(() => tv.manage({ action: 'select', visible: [2] }));
     for (const request of [
       { action: 'scan' },

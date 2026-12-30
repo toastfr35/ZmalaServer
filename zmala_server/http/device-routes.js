@@ -36,7 +36,7 @@ async function deviceRoutes(req, res, url, context) {
   let { deviceId } = context;
   if (url.pathname === '/api/device/television' && req.method === 'POST') {
     const id = requireDevice(deviceId);
-    const input = await readJson(req, 128000);
+    const input = await readJson(req, 1280000);
     return send(res, 200, require('../television').television(store, id).sync(input));
   }
   // @llr LLR-SRV-HOST-007
