@@ -54,6 +54,7 @@ function resolveLogo(name) {
   );
 }
 /** @param {{id:number,name:string}[]} channels @param {unknown} requested */
+// @llr LLR-SRV-CONFIG-021
 function channelLogos(channels, requested) {
   /** @type {Record<string,string>} */
   const images = {};
