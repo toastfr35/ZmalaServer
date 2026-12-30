@@ -507,38 +507,58 @@ function terminalId(card) {
 /** @param {HTMLDetailsElement} section @param {string} id */
 function buildTelevision(section, id) {
   const url = '/api/television?id=' + encodeURIComponent(id);
-  const body = el('div', null, 'terminal-options');
+  const body = el('div', null, 'tv-panel');
   section.append(body);
+  let revision = 0;
   /** @param {import('../types/contracts').JsonObject} [input] */
   async function refresh(input) {
+    const request = ++revision;
     const tv = /** @type {import('../types/contracts').Television} */ (
       /** @type {unknown} */ (await api(url, input ? 'POST' : 'GET', input))
     );
+    if (request !== revision) return;
     const report = tv.report;
-    body.replaceChildren(actionButton('Refresh', () => refresh()));
+    const toolbar = el('div', null, 'tv-bar');
+    const retry = actionButton('Refresh', () => refresh());
+    body.replaceChildren(toolbar);
     if (!report) {
-      body.append(el('p', 'Waiting for a TV-capable terminal.'));
+      toolbar.append(el('span', 'Waiting for a TV-capable terminal.'), retry);
       return;
     }
-    body.append(
-      el('p', report.scan + ' Â· ' + new Date(tv.seen).toLocaleString()),
-      el('p', tv.pending.length ? tv.pending.length + ' pending' : tv.result || ''),
+    const status = el('div', null, 'tv-status');
+    status.append(
+      el('strong', report.enabled ? 'TV is on' : 'TV is off'),
+      el('small', report.scan + ' · Updated ' + new Date(tv.seen).toLocaleString()),
+    );
+    toolbar.append(
+      status,
       actionButton(report.enabled ? 'Turn TV off' : 'Turn TV on', () =>
         refresh({ action: 'enable', enabled: !report.enabled }),
       ),
       actionButton('Scan channels', () => refresh({ action: 'scan' })),
+      retry,
     );
-    const channels = el('details');
-    channels.append(
-      el(
-        'summary',
-        'Visible channels (' +
-          report.channels.filter((c) => c.visible).length +
-          ' of ' +
-          report.channels.length +
-          ')',
-      ),
-    );
+    if (tv.pending.length) {
+      const note = el('div', 'Waiting for the terminal to apply changes…', 'tv-note');
+      note.setAttribute('role', 'status');
+      body.append(note);
+      toolbar.querySelectorAll('button').forEach((b) => (b.disabled = b !== retry));
+      setTimeout(() => {
+        if (section.open && request === revision)
+          refresh().catch(
+            () => (note.textContent = 'Could not check changes. Use Refresh to retry.'),
+          );
+      }, 3000);
+      return;
+    }
+    if (tv.result) body.append(el('small', tv.result));
+    const channels = el('details', null, 'tv-channels');
+    const summary = el('summary');
+    const search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Find a channel';
+    search.setAttribute('aria-label', 'Find a channel');
+    const list = el('div', null, 'tv-list');
     const station = el('select');
     const boxes = report.channels.map((channel) => {
       const label = el('label');
@@ -546,20 +566,52 @@ function buildTelevision(section, id) {
       box.type = 'checkbox';
       box.checked = channel.visible;
       label.append(box, document.createTextNode(channel.name));
-      channels.append(label);
+      list.append(label);
       station.add(new Option(channel.name, String(channel.id)));
       return box;
     });
-    channels.append(
-      actionButton('Save channels', () =>
+    const save = actionButton(
+      'Save channels',
+      () =>
         refresh({
           action: 'select',
           visible: report.channels.filter((_, i) => boxes[i].checked).map((c) => c.id),
         }),
-      ),
+      'primary',
     );
-    body.append(channels);
-    const form = el('form');
+    const count = () => {
+      summary.textContent =
+        'Visible channels (' + boxes.filter((b) => b.checked).length + ' of ' + boxes.length + ')';
+      save.disabled = !boxes.some((b, i) => b.checked !== report.channels[i].visible);
+    };
+    list.onchange = count;
+    count();
+    const empty = el('small', 'No matching channels');
+    empty.hidden = true;
+    search.oninput = () => {
+      const query = search.value.trim().toLowerCase();
+      for (const label of list.querySelectorAll('label'))
+        label.hidden = !label.textContent?.toLowerCase().includes(query);
+      empty.hidden = !!list.querySelector('label:not([hidden])');
+    };
+    /** @param {boolean} checked */
+    function mark(checked) {
+      for (const box of boxes) if (!box.parentElement?.hidden) box.checked = checked;
+      count();
+    }
+    const tools = el('div', null, 'tv-bar');
+    tools.append(
+      search,
+      actionButton('Select shown', () => mark(true)),
+      actionButton('Clear shown', () => mark(false)),
+    );
+    channels.append(summary, tools, list, empty, save);
+    if (boxes.length) body.append(channels);
+    else
+      body.append(
+        el('div', 'Scan channels to set up the TV guide and schedule recordings.', 'tv-note'),
+      );
+    const form = el('form', null, 'tv-form');
     /** @param {string} name @param {HTMLInputElement | HTMLSelectElement} field */
     function field(name, field) {
       const label = el('label', name);
@@ -572,39 +624,56 @@ function buildTelevision(section, id) {
       title = el('input');
     start.type = end.type = 'datetime-local';
     title.maxLength = 120;
+    title.placeholder = 'Programme name';
+    start.onchange = () => {
+      end.min = start.value;
+      if (start.value && end.value <= start.value)
+        end.valueAsNumber = start.valueAsNumber + 3600000;
+    };
     field('Channel', station);
     field('Title', title);
     field('Start (local time)', start);
     field('End (local time)', end);
     form.append(
-      actionButton('Schedule recording', async () => {
-        if (!form.reportValidity()) return;
-        await refresh({
-          action: 'schedule',
-          title: title.value,
-          channel: Number(station.value),
-          start: new Date(start.value).getTime() / 1000,
-          end: new Date(end.value).getTime() / 1000,
-        });
-      }),
+      actionButton(
+        'Schedule recording',
+        async () => {
+          end.setCustomValidity(
+            end.value && end.value <= start.value ? 'Choose an end time after the start.' : '',
+          );
+          if (!form.reportValidity()) return;
+          await refresh({
+            action: 'schedule',
+            title: title.value,
+            channel: Number(station.value),
+            start: new Date(start.value).getTime() / 1000,
+            end: new Date(end.value).getTime() / 1000,
+          });
+        },
+        'primary',
+      ),
     );
     form.onsubmit = (e) => e.preventDefault();
-    if (boxes.length) body.append(form);
-    for (const r of report.recordings) {
-      const row = el('div');
+    if (boxes.length) body.append(el('h3', 'New recording'), form);
+    body.append(el('h3', 'Recordings (' + report.recordings.length + ')'));
+    if (!report.recordings.length) body.append(el('small', 'No recordings scheduled or saved.'));
+    for (const r of [...report.recordings].sort((a, b) => a.start - b.start)) {
+      const row = el('div', null, 'tv-bar tv-recording');
       const name = report.channels.find((c) => c.id === r.channel)?.name || String(r.channel);
-      row.append(
+      const info = el('div', null, 'tv-status');
+      const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      info.append(
+        el('strong', r.title),
         el(
-          'p',
-          r.title +
-            ' Â· ' +
-            name +
-            ' Â· ' +
-            new Date(r.start * 1000).toLocaleString() +
-            ' Â· ' +
-            r.state,
+          'small',
+          name +
+            ' · ' +
+            dates.format(new Date(r.start * 1000)) +
+            ' – ' +
+            dates.format(new Date(r.end * 1000)),
         ),
       );
+      row.append(info, el('span', r.state, 'tv-state'));
       const cancel = ['scheduled', 'recording'].includes(r.state);
       const label = cancel ? 'Cancel recording' : 'Delete recording';
       row.append(

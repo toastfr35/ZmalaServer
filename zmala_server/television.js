@@ -122,7 +122,12 @@ function television(store, account) {
         tv.seen = Date.now();
         writeJson(file, tv);
       }
-      return { command: tv.pending[0] || null };
+      return {
+        command: tv.pending[0] || null,
+        ...(Array.isArray(input.wantLogos)
+          ? { logos: require('./tv-logos').channelLogos(status.channels, input.wantLogos) }
+          : {}),
+      };
     },
     /** @param {Data} [input] */
     manage(input) {

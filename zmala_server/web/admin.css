@@ -1536,6 +1536,133 @@ input[type='file']::file-selector-button {
 .terminal-section :is(input, select, button, summary) {
   scroll-margin-bottom: 90px;
 }
+.tv-panel {
+  padding: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.tv-panel h3 {
+  font-size: 16px;
+  margin: 6px 0 0;
+}
+.tv-panel small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.tv-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tv-status {
+  flex: 1 1 195px;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.tv-note,
+.tv-channels {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.tv-channels summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.tv-channels .tv-bar {
+  margin: 14px 0;
+}
+.tv-bar input[type='search'] {
+  flex: 1 1 190px;
+  min-width: 0;
+  margin: 0;
+}
+.tv-list,
+.tv-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.tv-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.tv-panel label {
+  margin: 0;
+  min-width: 0;
+}
+.tv-form input,
+.tv-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+.tv-list {
+  max-height: 305px;
+  overflow: auto;
+  padding: 3px;
+  align-items: stretch;
+}
+.tv-list label:not([hidden]) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 42px;
+  background: var(--raised);
+  padding: 8px;
+  border-radius: 7px;
+}
+.tv-list label:has(:checked) {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.tv-list input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--accent);
+  margin: 0;
+  padding: 0;
+}
+.tv-channels > button {
+  display: block;
+  margin-top: 12px;
+}
+.tv-recording {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.tv-state {
+  background: var(--raised);
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 5px 10px;
+  text-transform: capitalize;
+}
+.tv-panel {
+  container-type: inline-size;
+}
+.tv-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tv-form > button {
+  grid-column: 1/-1;
+  justify-self: end;
+}
+@container (max-width:530px) {
+  .tv-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-form > button {
+    justify-self: stretch;
+  }
+}
 
 /* styles/responsive.css */
 @media (min-width: 1600px) {
