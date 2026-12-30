@@ -9,6 +9,8 @@ function key(name) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\+\s*1\b/g, 'plus')
+    .replace(/plus1$/, 'plus')
+    .replace(/5\*/g, '5star')
     .replace(/&/g, 'and')
     .replace(/[^a-z0-9]/g, '')
     .replace(/(?:uhd|hd|sd)$/, '');
@@ -28,6 +30,12 @@ const aliases = new Map(
     cbbc: 'bbccbbc',
     cbeebies: 'bbccbeebies',
     bbcrb1: 'bbcredbutton',
+    adult1: 'adultsection',
+    adult2: 'adultsection',
+    adult3: 'adultsection',
+    adult4: 'adultsection',
+    adultbabestn: 'babestation',
+    fr3: 'france3',
     adultsmiletv3: 'smiletv3',
     wedotvmoviesuk: 'wedotvmovies',
     lachainelequipe: 'lequipe',
