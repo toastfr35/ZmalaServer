@@ -1,5 +1,6 @@
 """Build a credential-free server release; migration data travels separately."""
 import argparse
+import gzip
 import hashlib
 import io
 import json
@@ -28,13 +29,18 @@ def package(destination=None):
               for name in ('terminal-languages.json', 'gentle-chime.wav')]
     paths += [ROOT/'docs'/name for name in ('general.md', 'server.md')]
     checksums = []
-    with tarfile.open(destination, 'w:gz') as archive:
+    # Image locks must survive a rebuild from the same source commit.
+    with (
+        destination.open('wb') as raw,
+        gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as stream,
+        tarfile.open(fileobj=stream, mode='w') as archive,
+    ):
         def add(name, data, mode=0o644):
             item = tarfile.TarInfo(name)
             item.size, item.mode = len(data), mode
             archive.addfile(item, io.BytesIO(data))
             checksums.append(hashlib.sha256(data).hexdigest() + '  ' + name)
-        for path in sorted(paths):
+        for path in sorted(paths, key=lambda path: path.relative_to(ROOT).as_posix()):
             data = path.read_bytes()
             if path.suffix in ('.py', '.sh', '.js', '.cjs', '.json', '.service', '.conf', '.css', '.html', '.ts', '.md', '.svg'):
                 data = data.replace(b'\r\n', b'\n')
