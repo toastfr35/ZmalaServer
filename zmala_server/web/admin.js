@@ -2292,6 +2292,7 @@ function terminalId(card) {
 
 /** @param {HTMLDetailsElement} section @param {string} id */
 function buildTelevision(section, id) {
+  let waitingForBooking = false;
   const url = '/api/television?id=' + encodeURIComponent(id);
   const body = el('div', null, 'tv-panel');
   section.append(body);
@@ -2303,6 +2304,14 @@ function buildTelevision(section, id) {
       /** @type {unknown} */ (await api(url, input ? 'POST' : 'GET', input))
     );
     if (request !== revision) return;
+    if (input?.action === 'schedule') waitingForBooking = true;
+    if (waitingForBooking && !tv.pending.length) {
+      waitingForBooking = false;
+      if (tv.result === 'Recording conflict')
+        recordingConflict(
+          'Another programme was booked on the terminal. Refresh the recordings list to see the latest schedule.',
+        );
+    }
     const report = tv.report;
     const toolbar = el('div', null, 'tv-bar');
     const retry = actionButton('Refresh', () => refresh());
@@ -2428,13 +2437,20 @@ function buildTelevision(section, id) {
             end.value && end.value <= start.value ? 'Choose an end time after the start.' : '',
           );
           if (!form.reportValidity()) return;
-          await refresh({
-            action: 'schedule',
-            title: title.value,
-            channel: Number(station.value),
-            start: new Date(start.value).getTime() / 1000,
-            end: new Date(end.value).getTime() / 1000,
-          });
+          const from = new Date(start.value).getTime() / 1000;
+          const until = new Date(end.value).getTime() / 1000;
+          if (blockOverlap(report, from, until)) return;
+          try {
+            await refresh({
+              action: 'schedule',
+              title: title.value,
+              channel: Number(station.value),
+              start: from,
+              end: until,
+            });
+          } catch (error) {
+            if (!serverConflict(error)) throw error;
+          }
         },
         'primary',
       ),
@@ -2490,6 +2506,52 @@ function buildTelevision(section, id) {
   section.addEventListener('toggle', () => {
     if (section.open) refresh().catch((error) => (body.textContent = error.message));
   });
+}
+
+/** @param {string} details */
+function recordingConflict(details) {
+  const popup = el('dialog');
+  popup.setAttribute('aria-label', 'Recording conflict');
+  popup.append(
+    el('h2', 'Recording conflict'),
+    el('p', 'This terminal can only record one programme at a time.'),
+    el('strong', details),
+    el(
+      'p',
+      'The existing recording is unchanged. Choose another time or cancel it from Recordings first.',
+    ),
+    actionButton('OK', () => popup.close(), 'primary'),
+  );
+  popup.onclose = () => popup.remove();
+  document.body.append(popup);
+  popup.showModal();
+}
+/** @param {unknown} error */
+function serverConflict(error) {
+  if (!(error instanceof Error) || !error.message.startsWith('Recording conflict: ')) return false;
+  recordingConflict(error.message.slice('Recording conflict: '.length));
+  return true;
+}
+/** @param {NonNullable<import('../types/contracts').Television['report']>} report
+ * @param {number} start @param {number} end */
+function blockOverlap(report, start, end) {
+  const booking = report.recordings.find(
+    (r) => ['scheduled', 'recording'].includes(r.state) && start < r.end && end > r.start,
+  );
+  if (!booking) return false;
+  const station =
+    report.channels.find((c) => c.id === booking.channel)?.name || 'Channel ' + booking.channel;
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  recordingConflict(
+    booking.title +
+      ' on ' +
+      station +
+      ' · ' +
+      format.format(booking.start * 1000) +
+      ' – ' +
+      format.format(booking.end * 1000),
+  );
+  return true;
 }
 
 // @llr LLR-SRV-CONFIG-021
@@ -2583,6 +2645,8 @@ function openRecordingGuide(url, report, schedule) {
         );
         button.onclick = () => {
           list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+          footer.replaceChildren();
+          if (blockOverlap(report, start, end)) return;
           button.setAttribute('aria-pressed', 'true');
           const info = el('div', null, 'tv-status');
           info.append(el('strong', title), el('small', d + ' · ' + period));
@@ -2599,12 +2663,13 @@ function openRecordingGuide(url, report, schedule) {
                 await schedule({ action: 'schedule', channel: id, start, end, title });
                 dialog.close();
               } catch (error) {
-                info.append(
-                  el(
-                    'small',
-                    error instanceof Error ? error.message : 'Could not schedule recording.',
-                  ),
-                );
+                if (!serverConflict(error))
+                  info.append(
+                    el(
+                      'small',
+                      error instanceof Error ? error.message : 'Could not schedule recording.',
+                    ),
+                  );
                 channel.disabled = save.disabled = day.disabled = search.disabled = false;
                 list.inert = false;
               }

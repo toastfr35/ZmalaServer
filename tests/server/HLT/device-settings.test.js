@@ -1,7 +1,7 @@
 // @test S-HLT-010
 // @requirements HLR-SRV-CONFIG-014, HLR-SRV-CONFIG-015
 // @environment portable
-// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
+// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, overlap protection, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
 // @pass All named assertion cases must pass; skips and visual/hardware checks are recorded separately.
 
 'use strict';
@@ -67,6 +67,28 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
     );
     assert.deepEqual(tv.guide(1).programmes, programmes);
     assert.equal((await sync(report)).wantGuide, undefined);
+    const booking = { channel: 1, start, end: start + 1800, title: 'First' };
+    const overlap = {
+      action: 'schedule',
+      channel: 1,
+      start: start + 1799,
+      end: start + 2400,
+      title: 'Second',
+    };
+    for (const state of ['scheduled', 'recording']) {
+      await sync({ ...report, recordings: [{ ...booking, state, id: 'booking' }] });
+      assert.throws(() => tv.manage(overlap), /Recording conflict: First on One/);
+      assert.equal(tv.manage().pending.length, 0);
+    }
+    await sync(report);
+    tv.manage({ ...booking, action: 'schedule' });
+    assert.throws(() => tv.manage(overlap), /Recording conflict/);
+    tv.manage({ ...overlap, start: booking.end });
+    for (const title of ['First', 'Second']) {
+      const { command } = await sync(report);
+      assert.equal(command.title, title);
+      await sync({ ...report, ack: command.id, result: 'OK' });
+    }
     assert.throws(() => tv.manage({ action: 'select', visible: [2] }));
     for (const request of [
       { action: 'scan' },
