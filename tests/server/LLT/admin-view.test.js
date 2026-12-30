@@ -2,7 +2,7 @@
 // @requirements LLR-SRV-DIR-033, LLR-SRV-UI-012, LLR-SRV-UI-013, LLR-SRV-UI-014, LLR-SRV-UI-015, LLR-SRV-UI-017, LLR-SRV-CONFIG-018
 // @environment display
 // @plan Render the actual admin HTML/CSS/controllers in headless Chromium with every API replaced by a deterministic fixture. Verify fixed C10/C20 media information without camera, microphone or speaker selectors. Check GIF guidance and first-frame dimensions against accepted and rejected synthetic files. Check six English pages and sign-in at 320, 390, 700 and 1920 pixels, narrow labelled rows, touch sizes, modal scrolling, focused drafts and editor-local errors/cancellation. Check readable supporting text and desktop action targets, name-first terminal choices, unsaved-state feedback and a save bar that stays within the viewport while scrolled.
-// Switch appearance with the keyboard, verify persistence across navigation, and inspect both themes. Verify channel-first recording selection and exact broadcast times on mobile and desktop. Verify Device details is first and the other terminal sections open individually.
+// Switch appearance with the keyboard, verify persistence across navigation, and inspect both themes. Verify recording conflict dialogs, channel-first recording selection and exact broadcast times on mobile and desktop. Verify Device details is first and the other terminal sections open individually.
 // Filter the account list and check that re-created rows show a decoded portrait or the account initial.
 // Follow a non-default terminal identifier from Accounts and verify the selected device and subsequent selection on reload.
 // @pass All computed layout and interaction assertions must pass against the mocked API; no live service or account is changed.
@@ -71,7 +71,12 @@ test('admin component fits phones and desktop and preserves modal drafts', async
         if (route.request().method() === 'POST') scheduled = route.request().postDataJSON();
         body =
           url.searchParams.get('guide') === '7'
-            ? { programmes: [[start, start + 1800, 'Evening News']] }
+            ? {
+                programmes: [
+                  [start, start + 1800, 'Evening News'],
+                  [start + 1800, start + 3600, 'Late News'],
+                ],
+              }
             : {
                 pending: [],
                 seen: Date.now(),
@@ -79,7 +84,16 @@ test('admin component fits phones and desktop and preserves modal drafts', async
                   enabled: true,
                   scan: 'Complete',
                   channels: [{ id: 7, name: 'Seven', visible: true }],
-                  recordings: [],
+                  recordings: [
+                    {
+                      id: 'x',
+                      channel: 7,
+                      start: start + 1900,
+                      end: start + 3700,
+                      title: 'Film',
+                      state: 'scheduled',
+                    },
+                  ],
                 },
               };
       } else if (route.request().method() !== 'GET') {
@@ -231,6 +245,13 @@ test('admin component fits phones and desktop and preserves modal drafts', async
         const guide = page.locator('dialog.tv-guide');
         assert.equal(await guide.locator('.tv-show').count(), 0);
         await guide.getByLabel('Channel', { exact: true }).selectOption('7');
+        scheduled = null;
+        await guide.getByText('Late News').click();
+        const blocked = page.getByRole('dialog', { name: 'Recording conflict' });
+        await blocked.getByText(/Film on Seven/).waitFor();
+        await blocked.getByRole('button', { name: 'OK' }).click();
+        assert.equal(scheduled, null);
+        assert.equal(await guide.getByRole('button', { name: 'Schedule recording' }).count(), 0);
         await guide.getByText('Evening News').click();
         assert.ok(await guide.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
         scheduled = null;

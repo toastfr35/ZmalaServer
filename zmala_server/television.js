@@ -200,7 +200,33 @@ function television(store, account) {
       const tv = load();
       if (input) {
         if (!tv.report || tv.pending.length >= 32) throw Error('Wait for the terminal to sync.');
-        tv.pending.push(command(input, tv.report));
+        const next = command(input, tv.report);
+        if (next.action === 'schedule') {
+          const bookings = [
+            ...tv.report.recordings.filter((r) => ['scheduled', 'recording'].includes(r.state)),
+            ...tv.pending.filter((r) => r.action === 'schedule'),
+          ];
+          const conflict = bookings.find(
+            (r) => Number(next.start) < Number(r.end) && Number(next.end) > Number(r.start),
+          );
+          if (conflict) {
+            const name =
+              tv.report.channels.find((c) => c.id === conflict.channel)?.name ||
+              'Channel ' + conflict.channel;
+            throw Error(
+              'Recording conflict: ' +
+                conflict.title +
+                ' on ' +
+                name +
+                ' (' +
+                new Date(Number(conflict.start) * 1000).toISOString() +
+                ' to ' +
+                new Date(Number(conflict.end) * 1000).toISOString() +
+                ')',
+            );
+          }
+        }
+        tv.pending.push(next);
         writeJson(file, tv);
       }
       return tv;

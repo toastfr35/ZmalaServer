@@ -295,7 +295,9 @@ changes. Missing addresses leave ordinary SSH blocked rather than allowing all
 sources. In the terminal's Television section, choose **New recording**, select
 a channel, then choose a programme and confirm **Schedule recording**. The guide
 uses the terminal's cached broadcast listings for up to seven days. Times follow
-the browser's time zone. Use manual entry if no listings are available.
+the browser's time zone. Overlapping recordings are blocked. A dialog identifies
+the existing programme so you can choose a different time or cancel the existing
+booking. Recordings can run back to back. Use manual entry if no listings are available.
 
 Terminal tunnel setup, TV commands and optional C20 viewing are described
 in the terminal technical guide. Pairing and physical TV tests remain separate.
