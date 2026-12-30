@@ -34,6 +34,11 @@ async function deviceRoutes(req, res, url, context) {
   if (await callPhotoRoute(req, res, url, context)) return true;
   const { store, sipServer, callbacks, consoleJobs, terminalStatuses } = context;
   let { deviceId } = context;
+  if (url.pathname === '/api/device/television' && req.method === 'POST') {
+    const id = requireDevice(deviceId);
+    const input = await readJson(req, 128000);
+    return send(res, 200, require('../television').television(store, id).sync(input));
+  }
   // @llr LLR-SRV-HOST-007
   if (url.pathname === '/api/device/developer-operator' && req.method === 'GET') {
     const id = requireDevice(deviceId);

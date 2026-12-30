@@ -195,7 +195,15 @@ test('admin component fits phones and desktop and preserves modal drafts', async
         );
         assert.deepEqual(
           await page.locator('.terminal-section > summary > span').allTextContents(),
-          ['Device details', 'Calls', 'Video', 'Audio', 'General', 'Setup & maintenance'],
+          [
+            'Device details',
+            'Television',
+            'Calls',
+            'Video',
+            'Audio',
+            'General',
+            'Setup & maintenance',
+          ],
         );
         assert.equal(
           await page.locator('.terminal-section[open]').getAttribute('data-section'),

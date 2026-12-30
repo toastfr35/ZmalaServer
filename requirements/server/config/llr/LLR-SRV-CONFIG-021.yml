@@ -9,6 +9,8 @@ links:
 normative: true
 ref: ''
 references:
+- path: zmala_server/television.js
+  type: file
 - path: tests/server/LLT/http-policy.test.js
   type: file
 - path: tests/server/LLT/store-views.test.js
@@ -26,6 +28,9 @@ references:
 reviewed: null
 scope: Core
 text: |
+  Separate television reports shall accept only enrolled terminal identities.
+  Administrators may queue TV enablement, scanning, visible service selection,
+  scheduling, cancellation and deletion. Retain each request until acknowledged.
   Local writes shall permit only language, automatic answer, framing, volume,
   ringtone, portrait count, TV timeout, USB power mode, TV model and TV test
   results fields. Results shall belong to the enrolled device and selected

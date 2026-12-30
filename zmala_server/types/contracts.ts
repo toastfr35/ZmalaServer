@@ -380,3 +380,22 @@ export type ApiResult<U extends string> = U extends '/api/developer-access'
                 : U extends `/api/terminal-bootstrap${string}`
                   ? Enrollment
                   : { ok: boolean; id: string; configuration_version?: number };
+
+export interface Television {
+  seen: number;
+  pending: JsonObject[];
+  result?: string;
+  report?: {
+    enabled: boolean;
+    scan: string;
+    channels: { id: number; name: string; visible: boolean }[];
+    recordings: {
+      id: string;
+      channel: number;
+      title: string;
+      start: number;
+      end: number;
+      state: string;
+    }[];
+  };
+}

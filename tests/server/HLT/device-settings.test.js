@@ -1,7 +1,7 @@
 // @test S-HLT-010
 // @requirements HLR-SRV-CONFIG-014, HLR-SRV-CONFIG-015
 // @environment portable
-// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; assert device ownership, persistence, privacy and answer-delay ring budget.
+// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
 // @pass All named assertion cases must pass; skips and visual/hardware checks are recorded separately.
 
 'use strict';
@@ -25,6 +25,35 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
     assert.equal(store.config('term1').tv_idle_seconds, 1800); // Existing installations.
     const token = store.value.users.term1.device_token;
     const untouched = JSON.stringify(store.config('other'));
+    const tv = require('../../../zmala_server/television').television(store, 'term1');
+    const report = {
+      enabled: true,
+      scan: 'Complete',
+      channels: [{ id: 1, name: 'One', visible: true }],
+      recordings: [],
+    };
+    const sync = async (body) =>
+      (
+        await fetch(base + '/api/device/television', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      ).json();
+    assert.equal((await sync(report)).command, null);
+    assert.throws(() => tv.manage({ action: 'select', visible: [2] }));
+    for (const request of [
+      { action: 'scan' },
+      { action: 'select', visible: [] },
+      { action: 'enable', enabled: false },
+      { action: 'schedule', channel: 1, title: 'One', start: 2000000000, end: 2000000600 },
+    ]) {
+      tv.manage(request);
+      const { command } = await sync(report);
+      assert.equal(command.action, request.action);
+      assert.equal((await sync(report)).command.id, command.id);
+      assert.equal((await sync({ ...report, ack: command.id, result: 'OK' })).command, null);
+    }
     const post = (body, bearer = token) =>
       fetch(base + '/api/device/settings', {
         method: 'POST',
