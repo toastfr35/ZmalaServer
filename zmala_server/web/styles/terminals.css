@@ -43,10 +43,6 @@
   border-bottom: 1px solid var(--line);
   gap: 20px;
 }
-.terminal-dropdown {
-  width: min(440px, 48%);
-  margin: 0;
-}
 .terminal-settings-form {
   padding: 16px 22px;
   min-width: 0;
@@ -263,9 +259,6 @@
   .terminal-card .panel-heading {
     flex-direction: column;
     align-items: stretch;
-  }
-  .terminal-dropdown {
-    width: 100%;
   }
   .terminal-association-row {
     grid-template-columns: 1fr;

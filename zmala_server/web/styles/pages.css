@@ -256,6 +256,17 @@ td {
 tbody tr:last-child td {
   border-bottom: 0;
 }
+.panel-icon-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.accounts-table th {
+  padding-block: 9px;
+}
+.accounts-table td {
+  padding-block: 10px;
+}
 .accounts-table tbody tr:hover {
   background: light-dark(#eef1f7, #182030);
 }

@@ -44,7 +44,7 @@ export function renderOverview() {
     stats.append(c);
   }
   const columns = el('div', null, 'overview-grid'),
-    server = panel('Shared SIP server', 'The same domain and server for every account.'),
+    server = panel('Shared SIP server', undefined, 'server'),
     details = el('dl', null, 'server-details');
   for (const [name, value] of [
     ['Domain', state.model.host],
@@ -91,7 +91,7 @@ export function renderOverview() {
     }
   }
   void refreshServerSsh();
-  const terminals = panel('Your terminals', 'Live state from connected devices.');
+  const terminals = panel('Your terminals', undefined, 'terminal');
   query(terminals, '.panel-heading').append(link('Manage →', '/terminals'));
   const list = el('div', null, 'terminal-status-list');
   for (const [id, u] of Object.entries(state.model.users))

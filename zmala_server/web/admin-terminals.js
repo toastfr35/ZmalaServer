@@ -15,7 +15,6 @@ import {
   avatar,
   online,
   registered,
-  panel,
   submit,
   api,
   notice,
@@ -25,7 +24,7 @@ import {
   link,
   confirm,
 } from './admin-shared.js';
-import { state, $ } from './admin-state.js';
+import { state, routes, $ } from './admin-state.js';
 import { openWifi, serverPdf } from './admin-setup.js';
 import { openConsole } from './admin-console.js';
 import { openDeveloperAccess } from './admin-developer.js';
@@ -116,7 +115,7 @@ function appendTerminalHardware(summary, status, fresh) {
   if (typeof status?.camera_powered === 'boolean') {
     const power = status.camera_powered ? 'on' : 'off';
     if (!cameraDetail) cameraDetail = 'Powered ' + power;
-    else if (cameraState !== power) cameraDetail += ' · Power ' + power;
+    else if (cameraState !== power) cameraDetail += ' Â· Power ' + power;
   }
   terminalDetail(summary, 'C10/C20', cameraDetail || 'Unknown');
 }
@@ -146,7 +145,7 @@ export function appendTerminalUpdate(connection, update, now = Date.now()) {
       : 'Update status unavailable';
     connection.append(
       badge(
-        (update.installed ? 'Version ' + update.installed + ' · ' : '') + detail,
+        (update.installed ? 'Version ' + update.installed + ' Â· ' : '') + detail,
         fresh && update.phase === 'idle' && !update.error ? 'success' : 'neutral',
       ),
     );
@@ -154,9 +153,6 @@ export function appendTerminalUpdate(connection, update, now = Date.now()) {
 }
 /** @param {HTMLElement} card @param {string} id */
 export function terminalCardState(card, id) {
-  const u = state.model.users[id];
-  query(card, 'h2').textContent = u.name;
-  query(card, '.terminal-address').textContent = `sip:${id}@${state.model.host}`;
   const summary = query(card, '.terminal-summary');
   const fresh = online(id);
   const sipRegistered = registered(id);
@@ -192,7 +188,7 @@ export function terminalCardState(card, id) {
     const labels = {
       active: 'Active',
       waiting: 'Ready for a call',
-      unavailable: 'Unavailable · full view',
+      unavailable: 'Unavailable Â· full view',
       unsupported: 'Requires a Pi C10/C20 terminal',
     };
     terminalDetail(features.rows, 'Automatic framing', labels[framingStatus || ''] || 'Pending');
@@ -204,7 +200,7 @@ export function terminalCardState(card, id) {
     terminalDetail(
       features.rows,
       'Speech audio',
-      status.audio_profile === 'speech' ? 'Active' : 'Unavailable · normal audio',
+      status.audio_profile === 'speech' ? 'Active' : 'Unavailable Â· normal audio',
     );
   features.group.hidden = !features.rows.children.length;
   card
@@ -267,7 +263,7 @@ function buildDevicesForm(card, id) {
     group(
       'video',
       'Video',
-      `${profile.video_resolution || '720p'} · ${profile.video_fps ?? 15} fps`,
+      `${profile.video_resolution || '720p'} Â· ${profile.video_fps ?? 15} fps`,
     ),
     id,
   );
@@ -276,7 +272,7 @@ function buildDevicesForm(card, id) {
     group(
       'audio',
       'Audio',
-      `${profile.audio_profile === 'speech' ? 'Speech' : 'Normal audio'} · ${ringtone?.name || 'Nokia'}`,
+      `${profile.audio_profile === 'speech' ? 'Speech' : 'Normal audio'} Â· ${ringtone?.name || 'Nokia'}`,
     ),
     id,
   );
@@ -285,7 +281,7 @@ function buildDevicesForm(card, id) {
     group(
       'general',
       'General',
-      `${language?.native || 'English'} · ${profile.carousel_portraits ?? 3} portraits`,
+      `${language?.native || 'English'} Â· ${profile.carousel_portraits ?? 3} portraits`,
     ),
     id,
   );
@@ -415,6 +411,7 @@ function buildAssociationForm(card, id) {
         });
         state.terminalCards.clear();
         state.terminalId = next;
+        history.replaceState(null, '', '/terminals?terminal=' + encodeURIComponent(next));
         await state.refresh(true);
         notice('Account association changed. Connected terminals update automatically.');
       },
@@ -425,19 +422,16 @@ function buildAssociationForm(card, id) {
 }
 /** @param {string} id @param {string} [openSection] */
 export function buildTerminalCard(id, openSection = 'device-details') {
-  const u = state.model.users[id],
-    card = panel(u.name, `sip:${id}@${state.model.host}`);
-  card.classList.add('terminal-card');
+  const card = el('section', null, 'panel terminal-card');
   card.dataset.terminalId = id;
-  query(card, '.panel-heading p').classList.add('terminal-address');
   const details = terminalSection(
     card,
     'device-details',
     'Device details',
-    'Connection · hardware · account',
+    'Connection Â· hardware Â· account',
   );
   details.append(el('div', null, 'terminal-summary'), buildAssociationForm(card, id));
-  const tv = terminalSection(card, 'television', 'Television', 'Channels · scan · recordings');
+  const tv = terminalSection(card, 'television', 'Television', 'Channels Â· scan Â· recordings');
   buildTelevision(tv, id);
   card.append(el('div', null, 'terminal-quick-status'), details, tv, buildDevicesForm(card, id));
   for (const section of card.querySelectorAll('details.terminal-section'))
@@ -450,6 +444,15 @@ export function buildTerminalCard(id, openSection = 'device-details') {
 export function renderTerminals() {
   $('page-actions').replaceChildren();
   const ids = Object.keys(state.model.profiles);
+  const id = state.terminalId;
+  const selected = ids.includes(id);
+  const [directoryTitle, , directoryDescription] = routes['/terminals'];
+  const title = selected ? state.model.users[id].name : directoryTitle;
+  $('page-title').textContent = title;
+  $('page-description').textContent = selected
+    ? `sip:${id}@${state.model.host}`
+    : directoryDescription;
+  document.title = title + ' · Zmala';
   if (!ids.length) {
     state.terminalCards.clear();
     setView(
@@ -463,7 +466,7 @@ export function renderTerminals() {
   }
   for (const id of state.terminalCards.keys())
     if (!ids.includes(id)) state.terminalCards.delete(id);
-  if (!ids.includes(state.terminalId)) {
+  if (!selected) {
     const list = el('ul', null, 'terminal-directory');
     for (const id of ids) {
       const user = state.model.users[id];
@@ -480,23 +483,6 @@ export function renderTerminals() {
     setView(list);
     return;
   }
-  const chooser = el('label', 'Terminal', 'terminal-dropdown'),
-    select = el('select');
-  select.setAttribute('aria-label', 'Select terminal');
-  for (const id of ids) {
-    const option = el('option', `${state.model.users[id].name} (${id})`);
-    option.value = id;
-    select.append(option);
-  }
-  select.value = state.terminalId;
-  select.onchange = () => {
-    state.terminalId = select.value;
-    const url = new URL(location.href);
-    url.searchParams.set('terminal', select.value);
-    history.replaceState(null, '', url);
-    renderTerminals();
-  };
-  chooser.append(select);
   let card = state.terminalCards.get(state.terminalId);
   if (!card || card.dataset.dirty !== 'true') {
     const openSection = card
@@ -506,9 +492,6 @@ export function renderTerminals() {
     state.terminalCards.set(state.terminalId, card);
   }
   terminalCardState(card, state.terminalId);
-  // Reuse dirty cards so switching terminals or saving another form preserves drafts.
-  card.querySelector('.terminal-dropdown')?.remove();
-  query(card, '.panel-heading').append(chooser);
   setView(card);
 }
 
@@ -552,7 +535,7 @@ function buildTelevision(section, id) {
     const status = el('div', null, 'tv-status');
     status.append(
       el('strong', report.enabled ? 'TV is on' : 'TV is off'),
-      el('small', report.scan + ' · Updated ' + new Date(tv.seen).toLocaleString()),
+      el('small', report.scan + ' Â· Updated ' + new Date(tv.seen).toLocaleString()),
     );
     toolbar.append(
       status,
@@ -563,7 +546,7 @@ function buildTelevision(section, id) {
       retry,
     );
     if (tv.pending.length) {
-      const note = el('div', 'Waiting for the terminal to apply changes…', 'tv-note');
+      const note = el('div', 'Waiting for the terminal to apply changesâ€¦', 'tv-note');
       note.setAttribute('role', 'status');
       body.append(note);
       toolbar.querySelectorAll('button').forEach((b) => (b.disabled = b !== retry));
@@ -710,9 +693,9 @@ function buildTelevision(section, id) {
         el(
           'small',
           name +
-            ' · ' +
+            ' Â· ' +
             dates.format(new Date(r.start * 1000)) +
-            ' – ' +
+            ' â€“ ' +
             dates.format(new Date(r.end * 1000)),
         ),
       );
@@ -775,9 +758,9 @@ function blockOverlap(report, start, end) {
     booking.title +
       ' on ' +
       station +
-      ' · ' +
+      ' Â· ' +
       format.format(booking.start * 1000) +
-      ' – ' +
+      ' â€“ ' +
       format.format(booking.end * 1000),
   );
   return true;
@@ -854,7 +837,7 @@ function openRecordingGuide(url, report, schedule) {
           continue;
         if (last !== d) list.append(el('h3', d));
         last = d;
-        const period = time.format(start * 1000) + ' – ' + time.format(end * 1000);
+        const period = time.format(start * 1000) + ' â€“ ' + time.format(end * 1000);
         const current = start * 1000 <= Date.now();
         const booked = report.recordings.some(
           (r) =>
@@ -878,7 +861,7 @@ function openRecordingGuide(url, report, schedule) {
           if (blockOverlap(report, start, end)) return;
           button.setAttribute('aria-pressed', 'true');
           const info = el('div', null, 'tv-status');
-          info.append(el('strong', title), el('small', d + ' · ' + period));
+          info.append(el('strong', title), el('small', d + ' Â· ' + period));
           const save = actionButton(
             'Schedule recording',
             async () => {
@@ -924,7 +907,7 @@ function openRecordingGuide(url, report, schedule) {
       status.textContent = 'Select a channel to see its TV guide.';
       return;
     }
-    status.textContent = 'Getting the TV guide from the terminal…';
+    status.textContent = 'Getting the TV guide from the terminalâ€¦';
     const deadline = Date.now() + 20000;
     while (dialog.open && request === revision) {
       try {

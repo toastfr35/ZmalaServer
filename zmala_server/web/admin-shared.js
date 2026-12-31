@@ -29,6 +29,7 @@ const icons = {
   trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
   link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
   phone: 'M8 2h8v20H8zM11 18h2',
+  backup: 'M3 8h18V4H3zM5 8v12h14V8M9 12h6',
   server: 'M3 3h18v7H3zM3 14h18v7H3zM7 6h.01M7 17h.01M11 6h6M11 17h6',
   copy: 'M9 9h12v12H9zM5 15H3V3h12v2',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
@@ -137,12 +138,17 @@ export function empty(title, text, action) {
   if (action) c.append(action);
   return c;
 }
-/** @param {string} title @param {string} [subtitle] */
-export function panel(title, subtitle) {
+/** @param {string} title @param {string} [subtitle] @param {string} [glyph] */
+export function panel(title, subtitle, glyph) {
   const p = el('section', null, 'panel'),
     h = el('div', null, 'panel-heading'),
     t = el('div');
-  t.append(el('h2', title));
+  const heading = el('h2', title);
+  if (glyph) {
+    heading.classList.add('panel-icon-title');
+    heading.prepend(icon(glyph));
+  }
+  t.append(heading);
   if (subtitle) t.append(el('p', subtitle, 'muted'));
   h.append(t);
   p.append(h);

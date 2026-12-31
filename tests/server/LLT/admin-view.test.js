@@ -149,13 +149,15 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   delete model.users.phone1.photo;
   await search.fill('');
   assert.equal(await page.getByRole('link', { name: 'phone1', exact: true }).count(), 0);
-  await page.getByRole('row').filter({ hasText: 'term2' }).getByRole('link', { name: 'Terminal', exact: true }).click();
-  const selector = page.getByLabel('Select terminal');
-  assert.equal(await selector.inputValue(), 'term2');
-  await page.getByRole('heading', { name: 'Second terminal', exact: true }).waitFor();
-  await selector.selectOption('term1');
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'term2' })
+    .getByRole('link', { name: 'Terminal', exact: true })
+    .click();
+  await page.getByRole('heading', { level: 1, name: 'Second terminal', exact: true }).waitFor();
   await page.reload();
-  assert.equal(await selector.inputValue(), 'term1');
+  await page.getByRole('heading', { level: 1, name: 'Second terminal', exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Select terminal').count(), 0);
   await page.goto('http://zmala.test/terminals?terminal=removed');
   await page.locator('.terminal-directory').waitFor();
 
@@ -220,8 +222,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
       }
       if (route === '/terminals') {
         await page.locator('.terminal-directory a[href$="=term1"]').click();
-        assert.match(await page.getByLabel('Select terminal').innerText(), /\(term1\)/);
-        assert.doesNotMatch(await page.getByLabel('Select terminal').innerText(), /ZM-/);
+        await page.locator('.terminal-card[data-terminal-id="term1"]').waitFor();
         assert.ok(
           await page.getByRole('heading', { name: 'Remote & camera', exact: true }).isVisible(),
         );
@@ -321,7 +322,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   const dialog = page.locator('#account-dialog');
   assert.equal(await dialog.evaluate((el) => getComputedStyle(el).overflowY), 'auto');
   assert.ok((await dialog.boundingBox()).height <= 640);
-  assert.match(await page.locator('#portrait-help').innerText(), /480 × 480/);
+  assert.match(await page.locator('#portrait-help').innerText(), /480 Ã— 480/);
   assert.match(await page.locator('#edit-photo').getAttribute('accept'), /image\/gif/);
   const { gif } = require('../../support/server/portrait-fixture');
   const invalid = gif();
@@ -329,7 +330,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   await page
     .locator('#edit-photo')
     .setInputFiles({ name: 'wrong.gif', mimeType: 'image/gif', buffer: invalid });
-  await page.locator('#account-error').filter({ hasText: '479 × 480' }).waitFor();
+  await page.locator('#account-error').filter({ hasText: '479 Ã— 480' }).waitFor();
   await page
     .locator('#edit-photo')
     .setInputFiles({ name: 'portrait.gif', mimeType: 'image/gif', buffer: gif() });
