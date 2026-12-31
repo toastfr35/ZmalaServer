@@ -319,6 +319,7 @@ function buildDevicesForm(card, id) {
           video_fps: Number(fields.videoFps.value),
           carousel_portraits: Number(fields.carouselPortraits.value),
           tv_idle_seconds: Number(fields.tvIdleSeconds.value),
+          usb_idle_seconds: Number(fields.usbIdleSeconds.value),
           usb_power: fields.usbPower.value,
           tv_profile: fields.tvProfile.value,
           auto_framing: terminalInput(devices, 'autoFraming').checked,

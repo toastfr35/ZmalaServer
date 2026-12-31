@@ -34,6 +34,7 @@ function profile(name = 'Family') {
     carousel_portraits: 3,
     // @llr LLR-SRV-CONFIG-025
     tv_idle_seconds: 1800,
+    usb_idle_seconds: 180,
     c20_speaker_volume: 50,
     ringtone_volume: 50,
     action_sound_volume: 20,

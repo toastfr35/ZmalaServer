@@ -1672,7 +1672,7 @@ function buildGeneralFields(devices, general, id) {
   power.append(
     el(
       'small',
-      'Automatic modes switch the shared USB supply after 60 seconds idle. Dock mode also powers the supply below 25% battery.',
+      'Automatic modes share power between the camera, tuner and recording drive. Dock mode also powers the supply below 25% battery.',
     ),
   );
   const television = terminalSelect(
@@ -1692,6 +1692,20 @@ function buildGeneralFields(devices, general, id) {
   const attempts = (count) => `${count} attempt${count === 1 ? '' : 's'}`;
   general.append(
     power,
+    terminalSelect(
+      devices,
+      'USB idle timeout (automatic modes)',
+      'usbIdleSeconds',
+      [
+        ['60', '1 minute'],
+        ['120', '2 minutes'],
+        ['180', '3 minutes'],
+        ['300', '5 minutes'],
+        ['600', '10 minutes'],
+        ['1800', '30 minutes'],
+      ],
+      String(profile.usb_idle_seconds ?? 180),
+    ),
     television,
     el(
       'p',
@@ -2105,6 +2119,7 @@ function buildDevicesForm(card, id) {
           video_fps: Number(fields.videoFps.value),
           carousel_portraits: Number(fields.carouselPortraits.value),
           tv_idle_seconds: Number(fields.tvIdleSeconds.value),
+          usb_idle_seconds: Number(fields.usbIdleSeconds.value),
           usb_power: fields.usbPower.value,
           tv_profile: fields.tvProfile.value,
           auto_framing: terminalInput(devices, 'autoFraming').checked,

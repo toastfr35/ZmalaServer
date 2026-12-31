@@ -22,6 +22,14 @@ Contents: [purpose and functions](#server-purpose-and-functions),
 [SIP/media](#sip-and-media-internals), [persistence](#persistence-and-backup),
 [source map](#source-map-and-verification).
 
+## USB idle timeout
+
+On the Terminals page, select an automatic USB power mode and choose 1, 2, 3,
+5, 10 or 30 minutes. The default is three minutes. Always on ignores the timer.
+The timeout is independent of TV standby. Compatible TV terminals keep USB
+powered for calls, playback, scans and recordings, and wake 30 seconds before
+a scheduled recording.
+
 ## Server purpose and functions
 
 The Zmala server connects a family's Pi terminals and Zmala Phone Android apps.

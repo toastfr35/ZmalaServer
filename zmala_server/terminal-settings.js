@@ -134,6 +134,11 @@ function terminalProfileFields(profile, update, deviceId = '') {
       /** @type {const} */ ([0, 30, 60, 120, 300, 600, 1200, 1800]),
       'Choose a supported TV idle timeout.',
     ),
+    usb_idle_seconds: choice(
+      proposed(update, 'usb_idle_seconds', profile.usb_idle_seconds ?? 180),
+      /** @type {const} */ ([60, 120, 180, 300, 600, 1800]),
+      'Choose a supported USB idle timeout.',
+    ),
     usb_power: choice(
       proposed(update, 'usb_power', profile.usb_power ?? 'always_on'),
       /** @type {const} */ (['always_on', 'camera', 'camera_and_dock']),
