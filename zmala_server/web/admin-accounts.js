@@ -61,10 +61,9 @@ export function accountRows() {
     row.append(person);
     const type = el('td');
     type.append(
-      badge(
-        u.type === 'terminal' ? 'Terminal' : 'App',
-        u.type === 'terminal' ? 'accent' : 'neutral',
-      ),
+      u.type === 'terminal'
+        ? link('Terminal', '/terminals?terminal=' + encodeURIComponent(id), 'badge accent')
+        : badge('App', 'neutral'),
     );
     row.append(type);
     const groups = el('td', null, 'group-chips');

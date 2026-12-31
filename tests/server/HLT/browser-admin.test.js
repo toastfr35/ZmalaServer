@@ -72,7 +72,7 @@ test(
       }
     }
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.goto(fixture.base + '/terminals');
+    await page.goto(fixture.base + '/terminals?terminal=term1');
     await page.locator('.terminal-calls > summary').click();
     const autoAnswer = page.getByRole('switch', { name: 'Auto-answer incoming calls' });
     await autoAnswer.check();

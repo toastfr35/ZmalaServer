@@ -643,10 +643,9 @@ function accountRows() {
     row.append(person);
     const type = el('td');
     type.append(
-      badge(
-        u.type === 'terminal' ? 'Terminal' : 'App',
-        u.type === 'terminal' ? 'accent' : 'neutral',
-      ),
+      u.type === 'terminal'
+        ? link('Terminal', '/terminals?terminal=' + encodeURIComponent(id), 'badge accent')
+        : badge('App', 'neutral'),
     );
     row.append(type);
     const groups = el('td', null, 'group-chips');
@@ -2270,10 +2269,19 @@ function renderTerminals() {
   }
   for (const id of state.terminalCards.keys())
     if (!ids.includes(id)) state.terminalCards.delete(id);
-  if (!ids.includes(state.terminalId))
-    state.terminalId = ids.includes(state.model.local_terminal_id || '')
-      ? state.model.local_terminal_id || ids[0]
-      : ids[0];
+  if (!ids.includes(state.terminalId)) {
+    const list = el('ul', null, 'terminal-directory');
+    for (const id of ids) {
+      const user = state.model.users[id];
+      const row = el('li');
+      const entry = link('', '/terminals?terminal=' + encodeURIComponent(id));
+      entry.append(el('strong', user.name), el('code', id));
+      row.append(entry);
+      list.append(row);
+    }
+    setView(list);
+    return;
+  }
   const chooser = el('label', 'Terminal', 'terminal-dropdown'),
     select = el('select');
   select.setAttribute('aria-label', 'Select terminal');

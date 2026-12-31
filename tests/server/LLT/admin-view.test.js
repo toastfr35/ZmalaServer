@@ -149,7 +149,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   delete model.users.phone1.photo;
   await search.fill('');
   assert.equal(await page.getByRole('link', { name: 'phone1', exact: true }).count(), 0);
-  await page.getByRole('link', { name: 'term2', exact: true }).press('Enter');
+  await page.getByRole('row').filter({ hasText: 'term2' }).getByRole('link', { name: 'Terminal', exact: true }).click();
   const selector = page.getByLabel('Select terminal');
   assert.equal(await selector.inputValue(), 'term2');
   await page.getByRole('heading', { name: 'Second terminal', exact: true }).waitFor();
@@ -157,7 +157,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   await page.reload();
   assert.equal(await selector.inputValue(), 'term1');
   await page.goto('http://zmala.test/terminals?terminal=removed');
-  assert.equal(await selector.inputValue(), 'term1');
+  await page.locator('.terminal-directory').waitFor();
 
   for (const width of [320, 390, 700, 1920]) {
     await page.setViewportSize({ width, height: 800 });
@@ -219,6 +219,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
         );
       }
       if (route === '/terminals') {
+        await page.locator('.terminal-directory a[href$="=term1"]').click();
         assert.match(await page.getByLabel('Select terminal').innerText(), /\(term1\)/);
         assert.doesNotMatch(await page.getByLabel('Select terminal').innerText(), /ZM-/);
         assert.ok(
@@ -306,7 +307,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
       }
     }
   }
-  await page.goto('http://zmala.test/terminals');
+  await page.goto('http://zmala.test/terminals?terminal=term1');
   await page.locator('form[data-kind=devices] button[type=submit]').click();
   await page.getByText('Fixture conflict: reopen editor', { exact: true }).waitFor();
   assert.ok(savedSettings);
