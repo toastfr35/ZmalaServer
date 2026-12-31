@@ -2154,35 +2154,25 @@ function buildDevicesForm(card, id) {
 /** @param {HTMLElement} card */
 function buildTerminalTools(card) {
   const section = terminalSection(card, 'tools', 'Setup & maintenance');
-  const tools = el('div', null, 'button-row');
-  const setup = el('details', null, 'terminal-setup');
-  setup.append(el('summary', 'Setup', 'secondary'));
-  const menu = el('div', null, 'terminal-setup-menu');
-  /** @param {import('../types/admin').Action} action */
-  const setupAction = (action) => () => {
-    setup.open = false;
-    return action();
-  };
-  menu.append(
-    actionButton('Download Wi-Fi QR PDF', setupAction(openWifi), 'secondary', 'down'),
-    actionButton(
-      'Download server QR PDF',
-      setupAction(() => serverPdf(terminalId(card))),
-      'secondary',
-      'down',
-    ),
+  const tools = el('div', null, 'terminal-tool-groups');
+  const downloads = el('div', null, 'terminal-tool-group');
+  downloads.append(
+    el('h3', 'Setup documents'),
+    actionButton('Download Wi-Fi QR PDF', openWifi, 'secondary', 'down'),
+    actionButton('Download server QR PDF', () => serverPdf(terminalId(card)), 'secondary', 'down'),
   );
-  setup.append(menu);
-  tools.append(
-    setup,
+  const maintenance = el('div', null, 'terminal-tool-group');
+  maintenance.append(
+    el('h3', 'Maintenance'),
     actionButton('Console', () => openConsole(terminalId(card)), 'secondary', 'terminal'),
     actionButton(
       'Developer access',
       () => openDeveloperAccess(terminalId(card)),
       'secondary',
-      'terminal',
+      'settings',
     ),
   );
+  tools.append(downloads, maintenance);
   section.append(tools);
   return section;
 }

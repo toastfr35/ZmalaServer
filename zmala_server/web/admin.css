@@ -1448,28 +1448,31 @@ input[type='file']::file-selector-button {
   margin-top: 8px;
   line-height: 1.5;
 }
-.terminal-setup summary {
-  cursor: pointer;
-  padding: 11px 16px;
-  border-radius: 7px;
-  list-style: none;
-  font-size: 14px;
+.terminal-tool-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 20px 32px;
+  max-width: 800px;
+  padding: 16px 22px;
 }
-.terminal-setup summary::after {
-  content: ' \25be';
+.terminal-tool-group h3 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 13px;
 }
-.terminal-setup-menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+.terminal-tool-group button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 8px;
 }
-.terminal-setup[open] {
-  flex-basis: 100%;
+.terminal-tool-group button:hover {
+  background: var(--raised);
 }
-.terminal-tools > .button-row {
-  flex-wrap: wrap;
-  padding: 14px 22px;
+.terminal-tool-group button .icon {
+  color: var(--muted);
 }
 .console-shell-controls {
   display: flex;
