@@ -96,7 +96,7 @@ export function renderOverview() {
   const list = el('div', null, 'terminal-status-list');
   for (const [id, u] of Object.entries(state.model.users))
     if (u.type === 'terminal') {
-      const row = el('div', null, 'list-row'),
+      const row = link('', '/terminals?terminal=' + encodeURIComponent(id), 'list-row'),
         text = el('div');
       text.append(el('strong', u.name), el('small', id));
       row.append(

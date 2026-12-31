@@ -12,6 +12,7 @@ import { query } from './admin-shared.js';
 import {
   el,
   badge,
+  avatar,
   online,
   registered,
   panel,
@@ -468,7 +469,11 @@ export function renderTerminals() {
       const user = state.model.users[id];
       const row = el('li');
       const entry = link('', '/terminals?terminal=' + encodeURIComponent(id));
-      entry.append(el('strong', user.name), el('code', id));
+      const identity = el('span', null, 'person-cell');
+      const portrait = avatar(user);
+      portrait.setAttribute('aria-hidden', 'true');
+      identity.append(portrait, el('strong', user.name));
+      entry.append(identity, el('code', id));
       row.append(entry);
       list.append(row);
     }
