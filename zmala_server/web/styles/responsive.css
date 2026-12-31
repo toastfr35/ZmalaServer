@@ -251,7 +251,7 @@
   .avatar {
     width: 34px;
     height: 34px;
-    border-radius: 9px;
+    border-radius: var(--radius);
   }
   .field-grid {
     grid-template-columns: 1fr;
@@ -259,7 +259,7 @@
   }
   dialog {
     padding: 23px;
-    border-radius: 14px;
+    border-radius: var(--radius);
   }
   .modal-heading h2 {
     font-size: 21px;

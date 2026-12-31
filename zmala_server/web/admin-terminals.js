@@ -12,9 +12,9 @@ import { query } from './admin-shared.js';
 import {
   el,
   badge,
+  avatar,
   online,
   registered,
-  panel,
   submit,
   api,
   notice,
@@ -24,7 +24,7 @@ import {
   link,
   confirm,
 } from './admin-shared.js';
-import { state, $ } from './admin-state.js';
+import { state, routes, $ } from './admin-state.js';
 import { openWifi, serverPdf } from './admin-setup.js';
 import { openConsole } from './admin-console.js';
 import { openDeveloperAccess } from './admin-developer.js';
@@ -153,9 +153,6 @@ export function appendTerminalUpdate(connection, update, now = Date.now()) {
 }
 /** @param {HTMLElement} card @param {string} id */
 export function terminalCardState(card, id) {
-  const u = state.model.users[id];
-  query(card, 'h2').textContent = u.name;
-  query(card, '.terminal-address').textContent = `sip:${id}@${state.model.host}`;
   const summary = query(card, '.terminal-summary');
   const fresh = online(id);
   const sipRegistered = registered(id);
@@ -344,35 +341,25 @@ function buildDevicesForm(card, id) {
 /** @param {HTMLElement} card */
 function buildTerminalTools(card) {
   const section = terminalSection(card, 'tools', 'Setup & maintenance');
-  const tools = el('div', null, 'button-row');
-  const setup = el('details', null, 'terminal-setup');
-  setup.append(el('summary', 'Setup', 'secondary'));
-  const menu = el('div', null, 'terminal-setup-menu');
-  /** @param {import('../types/admin').Action} action */
-  const setupAction = (action) => () => {
-    setup.open = false;
-    return action();
-  };
-  menu.append(
-    actionButton('Download Wi-Fi QR PDF', setupAction(openWifi), 'secondary', 'down'),
-    actionButton(
-      'Download server QR PDF',
-      setupAction(() => serverPdf(terminalId(card))),
-      'secondary',
-      'down',
-    ),
+  const tools = el('div', null, 'terminal-tool-groups');
+  const downloads = el('div', null, 'terminal-tool-group');
+  downloads.append(
+    el('h3', 'Setup documents'),
+    actionButton('Download Wi-Fi QR PDF', openWifi, 'secondary', 'down'),
+    actionButton('Download server QR PDF', () => serverPdf(terminalId(card)), 'secondary', 'down'),
   );
-  setup.append(menu);
-  tools.append(
-    setup,
+  const maintenance = el('div', null, 'terminal-tool-group');
+  maintenance.append(
+    el('h3', 'Maintenance'),
     actionButton('Console', () => openConsole(terminalId(card)), 'secondary', 'terminal'),
     actionButton(
       'Developer access',
       () => openDeveloperAccess(terminalId(card)),
       'secondary',
-      'terminal',
+      'settings',
     ),
   );
+  tools.append(downloads, maintenance);
   section.append(tools);
   return section;
 }
@@ -414,6 +401,7 @@ function buildAssociationForm(card, id) {
         });
         state.terminalCards.clear();
         state.terminalId = next;
+        history.replaceState(null, '', '/terminals?terminal=' + encodeURIComponent(next));
         await state.refresh(true);
         notice('Account association changed. Connected terminals update automatically.');
       },
@@ -424,11 +412,8 @@ function buildAssociationForm(card, id) {
 }
 /** @param {string} id @param {string} [openSection] */
 export function buildTerminalCard(id, openSection = 'device-details') {
-  const u = state.model.users[id],
-    card = panel(u.name, `sip:${id}@${state.model.host}`);
-  card.classList.add('terminal-card');
+  const card = el('section', null, 'panel terminal-card');
   card.dataset.terminalId = id;
-  query(card, '.panel-heading p').classList.add('terminal-address');
   const details = terminalSection(
     card,
     'device-details',
@@ -449,6 +434,15 @@ export function buildTerminalCard(id, openSection = 'device-details') {
 export function renderTerminals() {
   $('page-actions').replaceChildren();
   const ids = Object.keys(state.model.profiles);
+  const id = state.terminalId;
+  const selected = ids.includes(id);
+  const [directoryTitle, , directoryDescription] = routes['/terminals'];
+  const title = selected ? state.model.users[id].name : directoryTitle;
+  $('page-title').textContent = title;
+  $('page-description').textContent = selected
+    ? `sip:${id}@${state.model.host}`
+    : directoryDescription;
+  document.title = title + ' · Zmala';
   if (!ids.length) {
     state.terminalCards.clear();
     setView(
@@ -462,36 +456,23 @@ export function renderTerminals() {
   }
   for (const id of state.terminalCards.keys())
     if (!ids.includes(id)) state.terminalCards.delete(id);
-  if (!ids.includes(state.terminalId)) {
+  if (!selected) {
     const list = el('ul', null, 'terminal-directory');
     for (const id of ids) {
       const user = state.model.users[id];
       const row = el('li');
       const entry = link('', '/terminals?terminal=' + encodeURIComponent(id));
-      entry.append(el('strong', user.name), el('code', id));
+      const identity = el('span', null, 'person-cell');
+      const portrait = avatar(user);
+      portrait.setAttribute('aria-hidden', 'true');
+      identity.append(portrait, el('strong', user.name));
+      entry.append(identity, el('code', id));
       row.append(entry);
       list.append(row);
     }
     setView(list);
     return;
   }
-  const chooser = el('label', 'Terminal', 'terminal-dropdown'),
-    select = el('select');
-  select.setAttribute('aria-label', 'Select terminal');
-  for (const id of ids) {
-    const option = el('option', `${state.model.users[id].name} (${id})`);
-    option.value = id;
-    select.append(option);
-  }
-  select.value = state.terminalId;
-  select.onchange = () => {
-    state.terminalId = select.value;
-    const url = new URL(location.href);
-    url.searchParams.set('terminal', select.value);
-    history.replaceState(null, '', url);
-    renderTerminals();
-  };
-  chooser.append(select);
   let card = state.terminalCards.get(state.terminalId);
   if (!card || card.dataset.dirty !== 'true') {
     const openSection = card
@@ -501,9 +482,6 @@ export function renderTerminals() {
     state.terminalCards.set(state.terminalId, card);
   }
   terminalCardState(card, state.terminalId);
-  // Reuse dirty cards so switching terminals or saving another form preserves drafts.
-  card.querySelector('.terminal-dropdown')?.remove();
-  query(card, '.panel-heading').append(chooser);
   setView(card);
 }
 
@@ -546,12 +524,12 @@ function buildTelevision(section, id) {
     }
     const status = el('div', null, 'tv-status');
     status.append(
-      el('strong', report.enabled ? 'TV is on' : 'TV is off'),
+      el('strong', report.enabled ? 'TV mode enabled' : 'TV mode disabled'),
       el('small', report.scan + ' · Updated ' + new Date(tv.seen).toLocaleString()),
     );
     toolbar.append(
       status,
-      actionButton(report.enabled ? 'Turn TV off' : 'Turn TV on', () =>
+      actionButton(report.enabled ? 'Disable TV mode' : 'Enable TV mode', () =>
         refresh({ action: 'enable', enabled: !report.enabled }),
       ),
       actionButton('Scan channels', () => refresh({ action: 'scan' })),

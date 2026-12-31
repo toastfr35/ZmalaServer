@@ -61,11 +61,9 @@ test(
     await page.goto(fixture.base + '/terminals?terminal=term1');
     await page.waitForFunction(
       () =>
-        document.querySelector('select[aria-label="Select terminal"]') ||
-        document.querySelector('#error')?.textContent,
+        document.querySelector('.terminal-card') || document.querySelector('#error')?.textContent,
     );
     assert.equal(await page.locator('#error').innerText(), '', errors.join('; '));
-    await page.getByLabel('Select terminal', { exact: true }).selectOption('term1');
     const details = page.locator('.terminal-device-details > summary');
     const audioSection = page.locator('.terminal-audio > summary');
     const detail = (label, value) =>
@@ -127,10 +125,6 @@ test(
     await details.click();
     await page.waitForFunction((element) => element.paused, element);
     await audioSection.click();
-    await audio.evaluate((element) => element.play());
-    await page.getByLabel('Select terminal', { exact: true }).selectOption('other');
-    await page.waitForFunction((element) => element.paused, element);
-    await page.getByLabel('Select terminal', { exact: true }).selectOption('term1');
     assert.equal(
       await page.locator('.terminal-section[open]').getAttribute('data-section'),
       'audio',

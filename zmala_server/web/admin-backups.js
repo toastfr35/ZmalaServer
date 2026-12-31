@@ -3,10 +3,7 @@ import { el, panel, actionButton, api } from './admin-shared.js';
 
 // @llr LLR-SRV-BACKUP-012
 export function backupPanel() {
-  const section = panel(
-    'Backup and restore',
-    'Save accounts, terminal settings, groups, pictures, credentials and histories.',
-  );
+  const section = panel('Backup and restore', undefined, 'backup');
   const controls = el('div', null, 'backup-controls');
   controls.append(actionButton('Manage backups', openBackups, 'secondary', 'server'));
   const result = el('p', null, 'muted');
