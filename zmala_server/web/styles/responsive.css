@@ -2,9 +2,6 @@
   main {
     padding-top: 48px;
   }
-  .welcome-panel {
-    padding: 38px;
-  }
   .welcome-panel h2 {
     font-size: 30px;
   }
@@ -105,9 +102,6 @@
   .stats-grid {
     gap: 10px;
   }
-  .stat-card {
-    padding: 16px;
-  }
   .overview-grid {
     grid-template-columns: 1fr;
   }
@@ -204,9 +198,6 @@
   .eyebrow {
     font-size: 9px;
   }
-  .welcome-panel {
-    padding: 23px;
-  }
   .welcome-panel h2 {
     font-size: 23px;
   }
@@ -216,9 +207,6 @@
   .stats-grid {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-  }
-  .stat-card {
-    padding: 18px;
   }
   .panel-heading {
     padding: 20px;
