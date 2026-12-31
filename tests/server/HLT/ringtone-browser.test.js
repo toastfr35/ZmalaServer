@@ -58,7 +58,7 @@ test(
       camera_connected: true,
     };
     await report(hardware);
-    await page.goto(fixture.base + '/terminals');
+    await page.goto(fixture.base + '/terminals?terminal=term1');
     await page.waitForFunction(
       () =>
         document.querySelector('select[aria-label="Select terminal"]') ||
