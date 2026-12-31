@@ -155,7 +155,7 @@ nav a {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 9px;
+  border-radius: var(--radius);
   color: var(--muted);
   font-weight: 500;
 }
@@ -172,7 +172,7 @@ nav a.active:after {
   margin-left: auto;
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: min(50%, var(--radius));
   background: var(--accent);
 }
 .sidebar-footer {
@@ -234,7 +234,7 @@ nav a.active:after {
 .local-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: min(50%, var(--radius));
   background: var(--green);
   flex-shrink: 0;
 }

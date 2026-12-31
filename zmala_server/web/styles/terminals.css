@@ -2,12 +2,12 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .welcome-logo {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   flex-shrink: 0;
 }
 @media (max-width: 580px) {
@@ -136,7 +136,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 10px 20px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: rgba(91, 105, 201, 0.06);
 }
@@ -185,7 +185,7 @@
   min-height: 0;
   margin: 0;
   padding: 2px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: light-dark(#bdc8db, #354058);
   cursor: pointer;
   flex-shrink: 0;
@@ -195,7 +195,7 @@
   display: block;
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: min(50%, var(--radius));
   background: white;
   transition: transform 0.15s;
 }
@@ -362,7 +362,7 @@
 .tv-note,
 .tv-channels {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 14px;
 }
 .tv-channels summary {
@@ -437,7 +437,7 @@
 .tv-state {
   background: var(--raised);
   font-size: 13px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   padding: 5px 10px;
   text-transform: capitalize;
 }

@@ -1928,7 +1928,7 @@ function appendTerminalHardware(summary, status, fresh) {
   if (typeof status?.camera_powered === 'boolean') {
     const power = status.camera_powered ? 'on' : 'off';
     if (!cameraDetail) cameraDetail = 'Powered ' + power;
-    else if (cameraState !== power) cameraDetail += ' Â· Power ' + power;
+    else if (cameraState !== power) cameraDetail += ' · Power ' + power;
   }
   terminalDetail(summary, 'C10/C20', cameraDetail || 'Unknown');
 }
@@ -1958,7 +1958,7 @@ function appendTerminalUpdate(connection, update, now = Date.now()) {
       : 'Update status unavailable';
     connection.append(
       badge(
-        (update.installed ? 'Version ' + update.installed + ' Â· ' : '') + detail,
+        (update.installed ? 'Version ' + update.installed + ' · ' : '') + detail,
         fresh && update.phase === 'idle' && !update.error ? 'success' : 'neutral',
       ),
     );
@@ -2001,7 +2001,7 @@ function terminalCardState(card, id) {
     const labels = {
       active: 'Active',
       waiting: 'Ready for a call',
-      unavailable: 'Unavailable Â· full view',
+      unavailable: 'Unavailable · full view',
       unsupported: 'Requires a Pi C10/C20 terminal',
     };
     terminalDetail(features.rows, 'Automatic framing', labels[framingStatus || ''] || 'Pending');
@@ -2013,7 +2013,7 @@ function terminalCardState(card, id) {
     terminalDetail(
       features.rows,
       'Speech audio',
-      status.audio_profile === 'speech' ? 'Active' : 'Unavailable Â· normal audio',
+      status.audio_profile === 'speech' ? 'Active' : 'Unavailable · normal audio',
     );
   features.group.hidden = !features.rows.children.length;
   card
@@ -2076,7 +2076,7 @@ function buildDevicesForm(card, id) {
     group(
       'video',
       'Video',
-      `${profile.video_resolution || '720p'} Â· ${profile.video_fps ?? 15} fps`,
+      `${profile.video_resolution || '720p'} · ${profile.video_fps ?? 15} fps`,
     ),
     id,
   );
@@ -2085,7 +2085,7 @@ function buildDevicesForm(card, id) {
     group(
       'audio',
       'Audio',
-      `${profile.audio_profile === 'speech' ? 'Speech' : 'Normal audio'} Â· ${ringtone?.name || 'Nokia'}`,
+      `${profile.audio_profile === 'speech' ? 'Speech' : 'Normal audio'} · ${ringtone?.name || 'Nokia'}`,
     ),
     id,
   );
@@ -2094,7 +2094,7 @@ function buildDevicesForm(card, id) {
     group(
       'general',
       'General',
-      `${language?.native || 'English'} Â· ${profile.carousel_portraits ?? 3} portraits`,
+      `${language?.native || 'English'} · ${profile.carousel_portraits ?? 3} portraits`,
     ),
     id,
   );
@@ -2241,10 +2241,10 @@ function buildTerminalCard(id, openSection = 'device-details') {
     card,
     'device-details',
     'Device details',
-    'Connection Â· hardware Â· account',
+    'Connection · hardware · account',
   );
   details.append(el('div', null, 'terminal-summary'), buildAssociationForm(card, id));
-  const tv = terminalSection(card, 'television', 'Television', 'Channels Â· scan Â· recordings');
+  const tv = terminalSection(card, 'television', 'Television', 'Channels · scan · recordings');
   buildTelevision(tv, id);
   card.append(el('div', null, 'terminal-quick-status'), details, tv, buildDevicesForm(card, id));
   for (const section of card.querySelectorAll('details.terminal-section'))
@@ -2347,19 +2347,19 @@ function buildTelevision(section, id) {
     }
     const status = el('div', null, 'tv-status');
     status.append(
-      el('strong', report.enabled ? 'TV is on' : 'TV is off'),
-      el('small', report.scan + ' Â· Updated ' + new Date(tv.seen).toLocaleString()),
+      el('strong', report.enabled ? 'TV mode enabled' : 'TV mode disabled'),
+      el('small', report.scan + ' · Updated ' + new Date(tv.seen).toLocaleString()),
     );
     toolbar.append(
       status,
-      actionButton(report.enabled ? 'Turn TV off' : 'Turn TV on', () =>
+      actionButton(report.enabled ? 'Disable TV mode' : 'Enable TV mode', () =>
         refresh({ action: 'enable', enabled: !report.enabled }),
       ),
       actionButton('Scan channels', () => refresh({ action: 'scan' })),
       retry,
     );
     if (tv.pending.length) {
-      const note = el('div', 'Waiting for the terminal to apply changesâ€¦', 'tv-note');
+      const note = el('div', 'Waiting for the terminal to apply changes…', 'tv-note');
       note.setAttribute('role', 'status');
       body.append(note);
       toolbar.querySelectorAll('button').forEach((b) => (b.disabled = b !== retry));
@@ -2506,9 +2506,9 @@ function buildTelevision(section, id) {
         el(
           'small',
           name +
-            ' Â· ' +
+            ' · ' +
             dates.format(new Date(r.start * 1000)) +
-            ' â€“ ' +
+            ' – ' +
             dates.format(new Date(r.end * 1000)),
         ),
       );
@@ -2571,9 +2571,9 @@ function blockOverlap(report, start, end) {
     booking.title +
       ' on ' +
       station +
-      ' Â· ' +
+      ' · ' +
       format.format(booking.start * 1000) +
-      ' â€“ ' +
+      ' – ' +
       format.format(booking.end * 1000),
   );
   return true;
@@ -2650,7 +2650,7 @@ function openRecordingGuide(url, report, schedule) {
           continue;
         if (last !== d) list.append(el('h3', d));
         last = d;
-        const period = time.format(start * 1000) + ' â€“ ' + time.format(end * 1000);
+        const period = time.format(start * 1000) + ' – ' + time.format(end * 1000);
         const current = start * 1000 <= Date.now();
         const booked = report.recordings.some(
           (r) =>
@@ -2674,7 +2674,7 @@ function openRecordingGuide(url, report, schedule) {
           if (blockOverlap(report, start, end)) return;
           button.setAttribute('aria-pressed', 'true');
           const info = el('div', null, 'tv-status');
-          info.append(el('strong', title), el('small', d + ' Â· ' + period));
+          info.append(el('strong', title), el('small', d + ' · ' + period));
           const save = actionButton(
             'Schedule recording',
             async () => {
@@ -2720,7 +2720,7 @@ function openRecordingGuide(url, report, schedule) {
       status.textContent = 'Select a channel to see its TV guide.';
       return;
     }
-    status.textContent = 'Getting the TV guide from the terminalâ€¦';
+    status.textContent = 'Getting the TV guide from the terminal…';
     const deadline = Date.now() + 20000;
     while (dialog.open && request === revision) {
       try {

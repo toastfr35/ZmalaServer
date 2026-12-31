@@ -322,7 +322,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   const dialog = page.locator('#account-dialog');
   assert.equal(await dialog.evaluate((el) => getComputedStyle(el).overflowY), 'auto');
   assert.ok((await dialog.boundingBox()).height <= 640);
-  assert.match(await page.locator('#portrait-help').innerText(), /480 Ã— 480/);
+  assert.match(await page.locator('#portrait-help').innerText(), /480 × 480/);
   assert.match(await page.locator('#edit-photo').getAttribute('accept'), /image\/gif/);
   const { gif } = require('../../support/server/portrait-fixture');
   const invalid = gif();
@@ -330,7 +330,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
   await page
     .locator('#edit-photo')
     .setInputFiles({ name: 'wrong.gif', mimeType: 'image/gif', buffer: invalid });
-  await page.locator('#account-error').filter({ hasText: '479 Ã— 480' }).waitFor();
+  await page.locator('#account-error').filter({ hasText: '479 × 480' }).waitFor();
   await page
     .locator('#edit-photo')
     .setInputFiles({ name: 'portrait.gif', mimeType: 'image/gif', buffer: gif() });

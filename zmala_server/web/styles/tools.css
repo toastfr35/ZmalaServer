@@ -7,7 +7,7 @@
   overflow: auto;
   background: light-dark(#ffffff, #090e16);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 18px;
   margin: 14px 0 18px;
 }
@@ -110,7 +110,7 @@
   background: light-dark(#edf0f8, #1a2030);
   border: 1px solid light-dark(#d6c8f2, #35314e);
   padding: 18px 22px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   margin-bottom: 24px;
   font-size: 12px;
   color: light-dark(#3d4e68, #bac5dc);
@@ -135,7 +135,7 @@
   max-height: 300px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius);
 }
 .group-member-option {
   display: flex;
@@ -181,7 +181,7 @@
   width: 70px;
   height: 70px;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 25px;
 }
 .account-picture-field input {

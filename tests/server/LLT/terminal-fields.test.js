@@ -162,6 +162,9 @@ test('terminal drafts retain their original revision and setup downloads propaga
   model.configuration_version += 10;
   association.onsubmit({ preventDefault() {} });
   context.state.terminalCards = new Map();
+  context.history = {
+    replaceState: (_state, _title, url) => assert.equal(url, '/terminals?terminal=second'),
+  };
   await confirmAction();
   assert.equal(requests.at(-1).configuration_version, associationVersion);
 });

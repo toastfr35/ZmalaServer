@@ -1,7 +1,7 @@
 dialog {
   color: var(--text);
   border: 1px solid light-dark(#bdc8db, #354058);
-  border-radius: 18px;
+  border-radius: var(--radius);
   background: light-dark(#ffffff, #151c28);
   padding: 28px;
   width: min(540px, calc(100vw - 32px));
@@ -120,7 +120,7 @@ input[type='file']::file-selector-button {
   background: light-dark(#fbe9ec, #3a2330);
   border: 1px solid light-dark(#e4b7c0, #583342);
   color: light-dark(#a0283a, #ff9ca6);
-  border-radius: 13px;
+  border-radius: var(--radius);
   width: 47px;
   height: 47px;
 }

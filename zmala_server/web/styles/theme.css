@@ -11,7 +11,7 @@
   --accent-bg: light-dark(#eee9ff, #28233e);
   --green: light-dark(#176448, #72d9b1);
   --danger: light-dark(#a0283a, #ff9ca6);
-  --radius: 16px;
+  --radius: 8px;
   font-family:
     Segoe UI,
     system-ui,
