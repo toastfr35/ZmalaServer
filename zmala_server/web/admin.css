@@ -1350,6 +1350,25 @@ input[type='file']::file-selector-button {
 .terminal-options select {
   margin-top: 5px;
 }
+.terminal-usb {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px 20px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(91, 105, 201, 0.06);
+}
+.terminal-usb small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.terminal-usb select:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
 .terminal-options audio {
   display: block;
   width: 100%;
