@@ -200,6 +200,7 @@ class Store {
       carousel_portraits: p.carousel_portraits ?? 3,
       // @llr LLR-SRV-CONFIG-025
       tv_idle_seconds: p.tv_idle_seconds ?? 1800,
+      usb_idle_seconds: p.usb_idle_seconds ?? 180,
       usb_power: p.usb_power ?? 'always_on',
       tv_profile: p.tv_profile ?? '',
       tv_test_results: p.tv_test_results?.device_id === u.device_id ? p.tv_test_results : null,
@@ -274,6 +275,7 @@ class Store {
       'action_sound_volume',
       'carousel_portraits',
       'tv_idle_seconds',
+      'usb_idle_seconds',
       'usb_power',
       'tv_profile',
       'tv_test_results',

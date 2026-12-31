@@ -61,6 +61,7 @@ export interface TerminalProfile {
   auto_framing: boolean;
   carousel_portraits: 3 | 5;
   tv_idle_seconds: number;
+  usb_idle_seconds?: number;
   usb_power?: UsbPowerMode;
   tv_profile?: TvProfile;
   tv_test_results?: TvTestResults | null;
@@ -144,6 +145,7 @@ export interface TerminalConfiguration {
   auto_framing: boolean;
   carousel_portraits: 3 | 5;
   tv_idle_seconds: number;
+  usb_idle_seconds: number;
   usb_power: UsbPowerMode;
   tv_profile: TvProfile;
   tv_test_results: TvTestResults | null;

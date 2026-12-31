@@ -1,7 +1,7 @@
 // @test S-HLT-010
 // @requirements HLR-SRV-CONFIG-014, HLR-SRV-CONFIG-015
 // @environment portable
-// @plan Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, overlap protection, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
+// @plan Check USB idle defaults, accepted intervals, persistence and invalid values. Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, overlap protection, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
 // @pass All named assertion cases must pass; skips and visual/hardware checks are recorded separately.
 
 'use strict';
@@ -21,6 +21,8 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
       emails: ['other@example.test'],
     });
     assert.equal(store.config('term1').tv_idle_seconds, 1800);
+    delete store.value.profiles.term1.usb_idle_seconds;
+    assert.equal(store.config('term1').usb_idle_seconds, 180);
     delete store.value.profiles.term1.tv_idle_seconds;
     assert.equal(store.config('term1').tv_idle_seconds, 1800); // Existing installations.
     const token = store.value.users.term1.device_token;
@@ -119,6 +121,7 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
       { auto_framing: true },
       { carousel_portraits: 5 },
       { c20_speaker_volume: 76 },
+      ...[60, 120, 180, 300, 600, 1800].map((seconds) => ({ usb_idle_seconds: seconds })),
       ...[0, 30, 60, 120, 300, 600, 1200, 1800].map((seconds) => ({ tv_idle_seconds: seconds })),
       ...[10, 30, 60, 120, 300, 600].map((seconds) => ({
         auto_answer: true,
@@ -147,6 +150,10 @@ test('local settings are device-scoped, validated, durable and conflict-aware', 
       { settings: { carousel_portraits: 4 }, expected: { carousel_portraits: 5 } },
       { settings: { auto_framing: 'yes' }, expected: { auto_framing: true } },
       { settings: { c20_speaker_volume: -1 }, expected: { c20_speaker_volume: 76 } },
+      ...[0, 30, 181, '60', true, null].map((value) => ({
+        settings: { usb_idle_seconds: value },
+        expected: { usb_idle_seconds: 1800 },
+      })),
       ...[-1, 31, 1201, true, '30', null].map((value) => ({
         settings: { tv_idle_seconds: value },
         expected: { tv_idle_seconds: 1800 },
