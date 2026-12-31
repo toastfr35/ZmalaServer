@@ -1669,12 +1669,34 @@ function buildGeneralFields(devices, general, id) {
     ],
     profile.usb_power ?? 'always_on',
   );
-  power.append(
-    el(
-      'small',
-      'Automatic modes share power between the camera, tuner and recording drive. Dock mode also powers the supply below 25% battery.',
-    ),
+  const timer = terminalSelect(
+    devices,
+    'USB idle timeout',
+    'usbIdleSeconds',
+    [
+      ['60', '1 minute'],
+      ['120', '2 minutes'],
+      ['180', '3 minutes'],
+      ['300', '5 minutes'],
+      ['600', '10 minutes'],
+      ['1800', '30 minutes'],
+    ],
+    String(profile.usb_idle_seconds ?? 180),
   );
+  const group = el('div', '', 'terminal-usb');
+  const hint = el('small');
+  function updateTimer() {
+    const mode = devices.fields.usbPower.value;
+    devices.fields.usbIdleSeconds.disabled = mode === 'always_on';
+    hint.textContent =
+      mode === 'always_on'
+        ? 'USB stays on. Select an automatic mode to set a sleep timer.'
+        : 'Calls, TV viewing and recordings keep USB awake.' +
+          (mode === 'camera_and_dock' ? ' The dock stays powered below 25% battery.' : '');
+  }
+  devices.fields.usbPower.addEventListener('change', updateTimer);
+  updateTimer();
+  group.append(power, timer, hint);
   const television = terminalSelect(
     devices,
     'TV model',
@@ -1691,21 +1713,6 @@ function buildGeneralFields(devices, general, id) {
   /** @param {number} count */
   const attempts = (count) => `${count} attempt${count === 1 ? '' : 's'}`;
   general.append(
-    power,
-    terminalSelect(
-      devices,
-      'USB idle timeout (automatic modes)',
-      'usbIdleSeconds',
-      [
-        ['60', '1 minute'],
-        ['120', '2 minutes'],
-        ['180', '3 minutes'],
-        ['300', '5 minutes'],
-        ['600', '10 minutes'],
-        ['1800', '30 minutes'],
-      ],
-      String(profile.usb_idle_seconds ?? 180),
-    ),
     television,
     el(
       'p',
@@ -1714,6 +1721,7 @@ function buildGeneralFields(devices, general, id) {
         : 'TV tests have not been saved.',
       'help',
     ),
+    group,
   );
 }
 
