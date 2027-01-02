@@ -5,7 +5,7 @@ const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
 const { httpError } = require('./http/responses');
 
-// @llr LLR-SRV-CONFIG-021
+// @llr LLR-SRV-CONFIG-031
 /** @typedef {InstanceType<typeof import('./store').Store>} Store */
 /** @typedef {{text:string,category:string,date:string,hits:number}} HistoryNote */
 /** @typedef {{key?:string,enabled?:boolean,captions?:boolean,profile?:Record<string,string>,memory?:{notes:string[],revision:string,enabled:boolean,archive?:HistoryNote[],auto?:string[]}}} Preference */

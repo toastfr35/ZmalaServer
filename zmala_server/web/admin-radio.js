@@ -1,4 +1,4 @@
-// @llr LLR-SRV-CONFIG-021
+// @llr LLR-SRV-CONFIG-030
 import { api, el, actionButton } from './admin-shared.js';
 /** @typedef {import('../types/contracts').RadioStation} Station */
 
@@ -56,6 +56,15 @@ export function buildRadio(section, id) {
   let chosen = [];
   /** @type {Station[]} */
   let matches = [];
+  /** @type {WeakMap<Station,string>} */
+  const artwork = new WeakMap();
+  /** @param {Station[]} stations @param {Record<string,string>} [logos] */
+  function rememberLogos(stations, logos) {
+    for (const station of stations) {
+      const url = logos?.[station.key];
+      if (url && /^\/api\/radio-logos\/[a-f0-9]{64}\.png$/.test(url)) artwork.set(station, url);
+    }
+  }
   /** @type {string[]} */
   let expected = [];
   const keys = () => chosen.map((s) => s.key);
@@ -63,6 +72,15 @@ export function buildRadio(section, id) {
   function row(station) {
     const line = el('div', null, 'radio-line radio-station');
     const label = el('span', station.name);
+    const logo = artwork.get(station);
+    if (logo) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = logo;
+      img.onerror = () => img.remove();
+      line.append(img);
+    }
     label.title = station.name;
     line.append(label);
     return line;
@@ -121,10 +139,11 @@ export function buildRadio(section, id) {
     find.disabled = true;
     results.textContent = 'Searching…';
     try {
-      const data = /** @type {{results:Station[]}} */ (
+      const data = /** @type {{results:Station[],logos?:Record<string,string>}} */ (
         /** @type {unknown} */ (await api(url + '&q=' + encodeURIComponent(input.value)))
       );
       matches = data.results;
+      rememberLogos(matches, data.logos);
       showMatches();
     } catch (error) {
       results.textContent = error instanceof Error ? error.message : 'Search unavailable.';
@@ -142,7 +161,10 @@ export function buildRadio(section, id) {
     started = true;
     loading.textContent = 'Loading favourites…';
     try {
-      const data = /** @type {{stations:Station[]}} */ (/** @type {unknown} */ (await api(url)));
+      const data = /** @type {{stations:Station[],logos?:Record<string,string>}} */ (
+        /** @type {unknown} */ (await api(url))
+      );
+      rememberLogos(data.stations, data.logos);
       chosen = data.stations;
       expected = keys();
       render();

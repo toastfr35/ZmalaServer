@@ -11,6 +11,7 @@ const { send, readJson, requireDevice, httpError } = require('./responses');
  * @param {string} id @param {import('../types/http').DeviceContext} context */
 async function liveConfiguration(id, { store, sipServer, callbacks }) {
   const config = store.config(id);
+  config.radio_logos = require('../radio-logos').logos(config.radio_stations || []);
   config.contacts = config.contacts.map((contact) => ({
     ...contact,
     ...contactPresence(sipServer, contact.id),

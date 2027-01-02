@@ -151,7 +151,7 @@ function exchangeGuide(file, channels, response) {
 }
 
 /** @param {InstanceType<typeof import('./store').Store>} store @param {string} account */
-// @llr LLR-SRV-CONFIG-021
+// @llr LLR-SRV-CONFIG-029
 function television(store, account) {
   const device = store.terminalAccount(account)?.device_id;
   if (!device) throw Error('Choose an enrolled terminal.');

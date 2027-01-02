@@ -1,8 +1,8 @@
 // @test S-LLT-019
-// @requirements LLR-SRV-START-007, LLR-SRV-DIR-024, LLR-SRV-DIR-027, LLR-SRV-DIR-028, LLR-SRV-DIR-032, LLR-SRV-APP-003, LLR-SRV-CONFIG-021, LLR-SRV-CONFIG-022, LLR-SRV-ENROLL-005
+// @requirements LLR-SRV-START-007, LLR-SRV-DIR-024, LLR-SRV-DIR-027, LLR-SRV-DIR-028, LLR-SRV-DIR-032, LLR-SRV-APP-003, LLR-SRV-CONFIG-021, LLR-SRV-CONFIG-022, LLR-SRV-ENROLL-005, LLR-SRV-CONFIG-031
 // @environment portable
-// @plan Create isolated accounts, mutate revisions and reassign serials; assert random independent credentials, private cached terminal and phone directory views, ordering shared across accounts and invalidated by edits, compare-and-set settings, device-owned profiles and bootstrap identity. Check that each Terminal receives its own portrait and a removal advances the configuration revision. Feed network-interface fixtures to check LAN address preference and fallback.
-// @pass Every identity, privacy, invalidation and rejected-write assertion must pass; HTTP active-call exclusion is checked separately.
+// @plan Create isolated accounts, mutate revisions and reassign serials; assert random independent credentials, private cached terminal and phone directory views, ordering shared across accounts and invalidated by edits, compare-and-set settings, device-owned profiles and bootstrap identity. Check that each Terminal receives its own portrait and a removal advances the configuration revision. Feed network-interface fixtures to check LAN address preference and fallback. Set, replace and remove a key, update memory and change captions on both routes.
+// @pass Every identity, privacy, invalidation and rejected-write assertion must pass; HTTP active-call exclusion is checked separately. Only an enabled device receives its own key and rejected or stale writes preserve settings.
 
 'use strict';
 const test = require('node:test');

@@ -1,0 +1,51 @@
+active: true
+area: Terminal configuration
+derived: false
+header: Ordered French radio favourites
+level: 114.0
+links:
+- HLR-SRV-CONFIG-027: null
+normative: true
+ref: ''
+references:
+- path: zmala_server/radio-logos.js
+  type: file
+- path: zmala_server/http/handler.js
+  type: file
+- path: zmala_server/http/device-routes.js
+  type: file
+- path: zmala_server/radio.js
+  type: file
+- path: zmala_server/web/admin-radio.js
+  type: file
+- path: tests/server/LLT/radio.test.js
+  type: file
+- path: zmala_server/http/admin-routes.js
+  type: file
+- path: tests/server/LLT/admin-view.test.js
+  type: file
+reviewed: null
+scope: Core
+text: |
+  Administrators may select up to twelve French radio favourites in display order.
+  Search the French directory for working direct HTTPS MP3 and AAC streams.
+  Accept only known station keys and the expected prior order. Preserve
+  revision on an unchanged save. Default to six stations before initial
+  selection and retain empty selections. Permit reordering and removal.
+  The server shall supply a content-addressed PNG for each selected
+  station and for directory results. Prefer station, network or publisher
+  artwork. Provide a distinct monogram for catalogued stations without
+  usable artwork and a generic mark for newly discovered stations.
+  Serve only indexed images to authenticated terminals and administrators.
+  Never forward a directory image URL to the terminal or browser.
+  The administrator shall be able to search by name and save the order
+  independently of the general settings form. Accept working public direct
+  HTTPS streams and exclude HLS. Reject duplicates, stale edits, unknown
+  stations and attempts to set stream URLs in place of station keys.
+  Use an explicit empty selection to hide the terminal card.
+verification: |
+  Validate all indexed digests, dimensions and payload bounds, check
+  access by device type, and verify logo paths in search and device views.
+  Save an empty list and a reordered list and reload the store. Simulate
+  directory errors, malformed entries, other countries, stale selections
+  and more than twelve choices. Check that another terminal is unchanged.

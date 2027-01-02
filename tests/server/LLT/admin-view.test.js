@@ -1,11 +1,11 @@
 // @test S-LLT-027
-// @requirements LLR-SRV-DIR-033, LLR-SRV-UI-012, LLR-SRV-UI-013, LLR-SRV-UI-014, LLR-SRV-UI-015, LLR-SRV-UI-017, LLR-SRV-CONFIG-018
+// @requirements LLR-SRV-DIR-033, LLR-SRV-UI-012, LLR-SRV-UI-013, LLR-SRV-UI-014, LLR-SRV-UI-015, LLR-SRV-UI-017, LLR-SRV-CONFIG-018, LLR-SRV-CONFIG-029, LLR-SRV-CONFIG-030, LLR-SRV-CONFIG-031, LLR-SRV-CONFIG-032
 // @environment display
-// @plan Render the actual admin HTML/CSS/controllers in headless Chromium with every API replaced by a deterministic fixture. Verify fixed C10/C20 media information without camera, microphone or speaker selectors. Check GIF guidance and first-frame dimensions against accepted and rejected synthetic files. Check six English pages and sign-in at 320, 390, 700 and 1920 pixels, narrow labelled rows, touch sizes, modal scrolling, focused drafts and editor-local errors/cancellation. Check readable supporting text and desktop action targets, name-first terminal choices, unsaved-state feedback and a save bar that stays within the viewport while scrolled.
+// @plan Render the actual admin HTML/CSS/controllers in headless Chromium with every API replaced by a deterministic fixture. Verify fixed C10/C20 media information without camera, microphone or speaker selectors. Check GIF guidance and first-frame dimensions against accepted and rejected synthetic files. Check six English pages and sign-in at 320, 390, 700 and 1920 pixels, narrow labelled rows, touch sizes, modal scrolling, focused drafts and editor-local errors/cancellation. Check readable supporting text and desktop action targets, name-first terminal choices, unsaved-state feedback and a save bar that stays within the viewport while scrolled. Check ordered terminal sections, TV dialogs, favourites, profile edits and the usage chart.
 // Switch appearance with the keyboard, verify persistence across navigation, and inspect both themes. Verify recording conflict dialogs, channel-first recording selection and exact broadcast times on mobile and desktop. Verify Device details is first and the other terminal sections open individually.
 // Filter the account list and check that re-created rows show a decoded portrait or the account initial.
 // Follow a non-default terminal identifier from Accounts and verify the selected device and subsequent selection on reload.
-// @pass All computed layout and interaction assertions must pass against the mocked API; no live service or account is changed.
+// @pass All computed layout and interaction assertions must pass against the mocked API; no live service or account is changed. The controls act on the selected device and keep the current draft and incomplete usage warning visible where applicable.
 
 'use strict';
 const test = require('node:test');
@@ -67,6 +67,14 @@ test('admin component fits phones and desktop and preserves modal drafts', async
       else if (!signedIn) {
         status = 401;
         body = { error: 'Sign in' };
+      } else if (name.startsWith('/api/radio-logos/')) {
+        return route.fulfill({
+          contentType: 'image/png',
+          body: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            'base64',
+          ),
+        });
       } else if (name === '/api/radio') {
         if (route.request().method() === 'PUT')
           assert.deepEqual(route.request().postDataJSON(), {
@@ -76,6 +84,10 @@ test('admin component fits phones and desktop and preserves modal drafts', async
         body = {
           stations: [{ key: 'old', name: 'FIP', codec: 'MP3' }],
           results: [{ key: 'new', name: 'RMC', codec: 'AAC' }],
+          logos: {
+            old: '/api/radio-logos/' + 'a'.repeat(64) + '.png',
+            new: 'https://example.invalid/remote.png',
+          },
         };
       } else if (name === '/api/astrid/usage') {
         const totals = {
@@ -329,6 +341,7 @@ test('admin component fits phones and desktop and preserves modal drafts', async
         const radio = page.locator('.terminal-radio');
         await radio.locator('summary').click();
         await radio.getByRole('button', { name: 'Add RMC' }).click();
+        assert.equal(await radio.locator('.radio-station img').count(), 1);
         await radio.getByRole('button', { name: 'Move up RMC' }).click();
         await radio.getByRole('button', { name: 'Save favourites' }).click();
         await radio.getByText('Favourites saved').waitFor();

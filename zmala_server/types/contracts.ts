@@ -135,6 +135,7 @@ export interface TerminalContact {
   presence?: 'available' | 'push' | 'offline';
 }
 export interface TerminalConfiguration {
+  radio_logos?: Record<string, string>;
   call_photo_sharing?: boolean;
   developer_access?: JsonObject | null;
   ringtone?: string;

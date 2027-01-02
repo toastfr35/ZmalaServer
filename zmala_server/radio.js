@@ -1,5 +1,5 @@
 // @ts-check
-// @llr LLR-SRV-CONFIG-021
+// @llr LLR-SRV-CONFIG-030
 'use strict';
 const { httpError } = require('./http/responses');
 /** @typedef {import('./types/contracts').RadioStation} Station */

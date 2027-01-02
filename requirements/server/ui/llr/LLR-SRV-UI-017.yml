@@ -36,8 +36,13 @@ references:
 reviewed: null
 scope: Core
 text: |
-  The Terminals landing page shall list devices, each linking to its own detail page. Each Terminal badge and Terminal account identifier on the Accounts page shall link to its selected device card on the Terminals page. App account identifiers shall remain plain text.
-  The Terminals page shall select one device card and show expandable sections in the order Device details, Calls, Video, Audio, General, and Setup & maintenance. Device details shall open initially and group device status and account association. A filled triangle shall point right for a collapsed section and down for an open section. Opening one section shall close the previously open section. Settings shall share a single form and retain drafts when switching sections. Account association shall submit separately.
+  The Terminals list shall show each device with a portrait or initial.
+  The list and Overview device entries shall open its detail page. Each Terminal badge and Terminal account identifier on the Accounts page shall link to its selected device card on the Terminals page. App account identifiers shall remain plain text.
+  The detail page shall show expandable sections in this order.
+  Device details, Television, Radio, Astrid, Calls, Video, Audio, General,
+  then Setup & maintenance. Device details shall open initially and group device status and account association. A filled triangle shall point right for a collapsed section and down for an open section. Opening one section shall close the previously open section. General terminal settings shall retain drafts across sections.
+  Account association, television commands, radio favourites and Astrid
+  controls shall submit independently of the general settings form.
   The detail page shall use the terminal name as its title and omit the device selector. Connection,
   peripheral and call-feature status shall be visually grouped. A sticky save bar
   shall show whether the terminal settings have unsaved changes.

@@ -535,6 +535,12 @@ Playlists and HLS are excluded. Availability and track information depend
 on the broadcaster. The terminal streams directly and can use saved
 stations even when directory search is unavailable.
 
+The server shows station artwork in search results and favourites. It
+sends the same artwork to the terminal, which caches the images for its
+saved stations. A network logo, website icon or station initials can stand
+in for a missing logo. New directory entries may show a generic radio
+symbol until the server catalogue is updated.
+
 ### Managing Astrid
 
 1. Open the enrolled terminal over **HTTPS** and expand **Astrid**.

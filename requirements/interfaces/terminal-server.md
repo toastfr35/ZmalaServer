@@ -322,6 +322,15 @@ Each entry has string fields `key`, `name`, `genre`, `url` (public HTTPS stream)
 and `codec` (MP3 or AAC). Missing or empty lists hide the card. Older terminals
 can ignore this field. Changes advance the configuration version.
 
+Full terminal configuration may also supply `radio_logos`, mapping the
+selected station keys to `/api/radio-logos/<sha256>.png` paths. Admin
+directory and favourite GET responses use `logos` for their result set.
+Use 64 lowercase hex digits. Terminal or administrator authentication
+is required to GET the named PNG, up to 65536 bytes and 256 pixels per
+side. Cache verified content by digest. Live deltas retain the map.
+Only use the enrolled server. Missing and invalid entries are optional
+and must not prevent playback. Station objects retain their original shape.
+
 Admin GET /api/radio?id=ACCOUNT returns `stations`. Adding `q` searches the
 French directory and returns `results`. PUT accepts ordered station keys in
 `stations` and the last saved key list in `expected`. The server resolves

@@ -23,12 +23,12 @@ async function adminRoutes(req, res, url, context) {
     const profile = store.requireTerminal(id);
     if (req.method === 'GET') {
       const query = url.searchParams.get('q');
+      const rows = query === null ? radio.favourites(profile) : await radio.search(query);
+      const logos = require('../radio-logos').logos(rows);
       return sendResponse(
         res,
         200,
-        query === null
-          ? { stations: radio.favourites(profile) }
-          : { results: await radio.search(query) },
+        query === null ? { stations: rows, logos } : { results: rows, logos },
       );
     }
     if (req.method !== 'PUT') throw httpError(405, 'Invalid method.');

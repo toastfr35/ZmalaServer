@@ -1,5 +1,5 @@
 // @test S-LLT-070
-// @requirements LLR-SRV-CONFIG-021
+// @requirements LLR-SRV-CONFIG-032
 // @environment portable
 // @plan Exercise both HTTPS usage routes on isolated accounts, replay a receipt and cross a UTC month boundary.
 // @pass Invalid data is rejected, valid receipts count once and estimates stay within the correct enrollment and period.

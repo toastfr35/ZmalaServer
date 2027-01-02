@@ -126,6 +126,14 @@ function createHandler(context) {
       )
         return;
       if (await deviceRoutes(req, res, url, identity)) return;
+      const logo = url.pathname.match(/^\/api\/radio-logos\/([a-f0-9]{64})\.png$/);
+      if (logo && req.method === 'GET') {
+        if (!admin && (!deviceId || !store.terminalAccount(deviceId)))
+          return send(res, 401, { error: 'Terminal or administrator authentication required.' });
+        const bytes = await require('../radio-logos').image(logo[1]);
+        if (!bytes) return send(res, 404, { error: 'Station logo unavailable.' });
+        return send(res, 200, bytes, 'image/png', 'private, max-age=31536000, immutable');
+      }
       // @llr LLR-SRV-CONFIG-024
       const sound = url.pathname.match(/^\/api\/ringtones\/(nokia|[a-f0-9]{64})\.wav$/);
       if (sound && req.method === 'GET') {

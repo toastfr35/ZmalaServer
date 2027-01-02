@@ -770,6 +770,13 @@ form.radio-line {
   padding: 6px 0;
   border-top: 1px solid var(--line);
 }
+.radio-station img {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
 .radio-station span {
   flex: 1;
   white-space: nowrap;

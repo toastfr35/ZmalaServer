@@ -49,7 +49,7 @@ const validTokens = (tokens) =>
 
 // Standard USD list rates. Store the estimate once so future price changes leave history intact.
 // https://developers.openai.com/api/docs/pricing
-// @llr LLR-SRV-CONFIG-021
+// @llr LLR-SRV-CONFIG-032
 /** @param {string} enrollmentFile @param {Record<string,unknown>} receipt @param {number} [now] */
 function record(enrollmentFile, receipt, now = Math.floor(Date.now() / 1000)) {
   const { version, id, ended, seconds, short, long, searches, partial } = receipt;
