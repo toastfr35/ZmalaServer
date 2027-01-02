@@ -9,6 +9,18 @@ links:
 normative: true
 ref: ''
 references:
+- path: zmala_server/astrid-usage.js
+  type: file
+- path: tests/server/LLT/astrid-usage.test.js
+  type: file
+- path: zmala_server/radio.js
+  type: file
+- path: zmala_server/web/admin-radio.js
+  type: file
+- path: tests/server/LLT/radio.test.js
+  type: file
+- path: zmala_server/astrid.js
+  type: file
 - path: zmala_server/tv-logos.js
   type: file
 - path: zmala_server/television.js
@@ -32,6 +44,15 @@ references:
 reviewed: null
 scope: Core
 text: |
+  Administrators shall see estimated Astrid costs per enrollment over HTTPS.
+  Count a usage receipt once, reject nonnumeric usage fields and retain only
+  daily totals and temporary deduplication data. Show USD estimates for voice,
+  model use and web search, a daily chart, monthly projection and incomplete totals.
+  Administrators may select up to twelve French radio favourites in display order.
+  Search the French directory for working direct HTTPS MP3 and AAC streams.
+  Accept only known station keys and the expected prior order. Preserve
+  revision on an unchanged save. Default to six stations before initial
+  selection and retain empty selections. Permit reordering and removal.
   Separate television reports shall accept only enrolled terminal identities.
   Reports may request PNG logos for up to ten reported service IDs. Resolve
   names against the shipped catalogue and omit unmatched stations.
@@ -45,7 +66,20 @@ text: |
   Reject schedule overlaps with pending, scheduled and active recordings.
   Both manual and guide scheduling shall show a conflict dialog explaining
   the single-recording limit and keep the existing booking. Allow adjacent times.
-  Local writes shall permit only language, automatic answer, framing, volume,
+  Administrators may set, replace and remove a per-enrollment OpenAI key
+  over HTTPS. Astrid defaults to enabled with a key and is unavailable without
+  one. An explicit off preference shall survive key replacement. Only an enabled
+  terminal may retrieve its own key over HTTPS. Ordinary configuration and admin snapshots
+  shall expose only key presence, effective permission and caption preference.
+  The dedicated Astrid editor shall manage greeting, personality, goals,
+  household and preferences plus up to 30 important and 400 dated long-term
+  notes per enrollment. Reject stale revisions and ambiguous multi-setting
+  writes. Devices may not change pinned notes or override disabled learning.
+  Isolate secrets, memory and estimated usage across enrollment changes.
+  Never include the key in administrator responses, backups or logs.
+  Conversation captions default to off. Local changes to Astrid enablement
+  or captions shall use a separate compare-and-set write.
+  Other local writes shall permit only language, automatic answer, framing, volume,
   ringtone, portrait count, TV timeout, USB power mode, USB idle timeout (60, 120, 180, 300, 600 or 1800 seconds, default 180), TV model and TV test
   results fields. Results shall belong to the enrolled device and selected
   model, and only the enrolled Terminal shall submit them. A model change
@@ -54,5 +88,10 @@ text: |
   return 409 before mutation. An unchanged retry shall preserve the revision and
   still wait for persistence.
 verification: |
+  Reject malformed and stale station edits. Check ordering, empty lists
+  and persistence. Check usage retries, duplicate IDs and UTC month changes.
+  Check profile and memory isolation, learning controls, pinning, archive limits, editing and stale writes.
+  Verify Astrid with a dummy key through both settings paths. Check isolation,
+  default enablement, replacement while disabled and removal.
   Verify channel selection, guide replies and scheduling from a programme.
   Interleave local and administrator writes. Test forbidden fields, mismatched expected keys, conflicts, unchanged retries and delayed persistence. Check USB and TV preferences, model changes, result binding and structural equality of retried results.

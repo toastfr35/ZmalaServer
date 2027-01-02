@@ -15,6 +15,8 @@ export function liveSignature() {
 }
 /** @type {Record<string, string>} */
 const icons = {
+  television: 'M2 4h20v14H2zM8 21h8M7 9h10M7 13h6',
+  time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
   video: 'M15 10l6-3v10l-6-3M4 5h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
   overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   accounts:

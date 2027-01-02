@@ -34,6 +34,29 @@ async function deviceRoutes(req, res, url, context) {
   if (await callPhotoRoute(req, res, url, context)) return true;
   const { store, sipServer, callbacks, consoleJobs, terminalStatuses } = context;
   let { deviceId } = context;
+  const astrid = require('../astrid');
+  if (url.pathname === '/api/device/astrid/usage' && req.method === 'POST') {
+    astrid.requireHttps(req);
+    const id = requireDevice(deviceId);
+    const file = astrid.enrollment(store, id).file;
+    const receipt = await readJson(req, 2048);
+    if (file !== astrid.enrollment(store, id).file) throw httpError(409, 'Device changed.');
+    require('../astrid-usage').record(file, receipt);
+    return send(res, 200, { accepted: true });
+  }
+  if (url.pathname === '/api/device/astrid/memory' && req.method === 'POST') {
+    astrid.requireHttps(req);
+    const id = requireDevice(deviceId);
+    const { file, serial } = astrid.enrollment(store, id);
+    const update = await readJson(req, 524288);
+    if (file !== astrid.enrollment(store, id).file) throw httpError(409, 'Device changed.');
+    astrid.changeAstrid(store, id, { serial, memory: update }, true);
+    return send(res, 200, astrid.adminSettings(store, id).memory);
+  }
+  if (url.pathname === '/api/device/astrid' && req.method === 'GET') {
+    astrid.requireHttps(req);
+    return send(res, 200, astrid.liveSettings(store, requireDevice(deviceId)));
+  }
   if (url.pathname === '/api/device/television' && req.method === 'POST') {
     const id = requireDevice(deviceId);
     const input = await readJson(req, 1280000);
@@ -141,6 +164,7 @@ async function deviceRoutes(req, res, url, context) {
       return send(res, 200, {
         configuration_version: store.value.configuration_version,
         live: {
+          ...require('../astrid').astridStatus(store, deviceId),
           contacts: store.contacts(deviceId).map(({ id }) => ({
             id,
             ...contactPresence(sipServer, id),

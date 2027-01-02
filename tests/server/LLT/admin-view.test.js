@@ -67,6 +67,53 @@ test('admin component fits phones and desktop and preserves modal drafts', async
       else if (!signedIn) {
         status = 401;
         body = { error: 'Sign in' };
+      } else if (name === '/api/radio') {
+        if (route.request().method() === 'PUT')
+          assert.deepEqual(route.request().postDataJSON(), {
+            stations: ['new', 'old'],
+            expected: ['old'],
+          });
+        body = {
+          stations: [{ key: 'old', name: 'FIP', codec: 'MP3' }],
+          results: [{ key: 'new', name: 'RMC', codec: 'AAC' }],
+        };
+      } else if (name === '/api/astrid/usage') {
+        const totals = {
+          calls: 2,
+          seconds: 95,
+          voice: 0.079,
+          reasoning: 0.008,
+          searches: 2,
+          web: 0.02,
+          total: 0.107,
+          partial: 1,
+        };
+        body = {
+          since: '2027-01-01',
+          today: totals,
+          month: totals,
+          observed: 2,
+          projected: 1.66,
+          daily: Array.from({ length: 30 }, (_, i) => ({
+            date: '2027-01-' + String(i + 1).padStart(2, '0'),
+            total: i === 29 ? 0.107 : 0,
+          })),
+        };
+      } else if (name === '/api/astrid') {
+        const update = route.request().postDataJSON();
+        body = {
+          defaults: {
+            greeting: 'Bonjour',
+            personality: 'Calme',
+            goals: 'Aider',
+            household: '',
+            preferences: '',
+          },
+          memory: { notes: ['Aime · jazz'], enabled: true, revision: '' },
+          ...update?.memory,
+          astrid_configured: !!update,
+          astrid_enabled: !!update && update.enabled !== false,
+        };
       } else if (name === '/api/television') {
         if (route.request().method() === 'POST') scheduled = route.request().postDataJSON();
         body =
@@ -231,6 +278,8 @@ test('admin component fits phones and desktop and preserves modal drafts', async
           [
             'Device details',
             'Television',
+            'Radio',
+            'Astrid',
             'Calls',
             'Video',
             'Audio',
@@ -242,7 +291,64 @@ test('admin component fits phones and desktop and preserves modal drafts', async
           await page.locator('.terminal-section[open]').getAttribute('data-section'),
           'device-details',
         );
+        const astrid = page.locator('.terminal-astrid');
+        await astrid.locator('summary').click();
+        await astrid.getByRole('button', { name: 'Usage & costs' }).click();
+        const usage = page.getByRole('dialog', { name: 'Usage & costs' });
+        await usage.getByText('$1.66').waitFor();
+        await usage.getByText(/incomplete usage/).waitFor();
+        assert.equal(await usage.locator('.usage-chart button').count(), 30);
+        assert.ok(await usage.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+        await usage.getByRole('button', { name: 'Close' }).click();
+        await astrid.getByLabel('People and household').fill('Une famille');
+        await astrid.getByRole('button', { name: 'Save profile' }).click();
+        await astrid.getByText('Profile saved for the next conversation.').waitFor();
+        await astrid.getByLabel('Memory note').fill('Jazz et piano');
+        await astrid.getByRole('button', { name: 'Save memory' }).click();
+        await astrid.getByRole('button', { name: 'Save memory', disabled: true }).waitFor();
+        assert.equal(await astrid.getByLabel('Memory note').inputValue(), 'Jazz et piano');
+        await astrid.getByRole('button', { name: 'Unpin', exact: true }).click();
+        assert.equal(await astrid.getByLabel('Long-term note').inputValue(), 'Jazz et piano');
+        await astrid.getByRole('button', { name: 'Pin', exact: true }).click();
+        await astrid.getByRole('button', { name: 'Add long-term note' }).click();
+        await astrid.getByLabel('Long-term note').fill('Tomates');
+        await astrid.getByLabel('Search long-term memory').fill('Absent');
+        await astrid.getByText('No matching notes.').waitFor();
+        await astrid.getByLabel('Search long-term memory').fill('');
+        await astrid.getByRole('button', { name: 'Save memory' }).click();
+        await astrid.getByRole('button', { name: 'Save memory', disabled: true }).waitFor();
+        assert.equal(await astrid.getByLabel('Long-term note').inputValue(), 'Tomates');
+        const input = astrid.getByLabel('OpenAI API key');
+        await input.fill('sk-test-0000000000000000000');
+        assert.equal(await input.getAttribute('type'), 'password');
+        await astrid.getByRole('button', { name: 'Save key' }).click();
+        await astrid.getByRole('button', { name: 'Disable Astrid' }).click();
+        await astrid.getByRole('button', { name: 'Enable Astrid' }).waitFor();
+        assert.equal(await astrid.locator('input[type=password]').inputValue(), '');
+        assert.ok(await astrid.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+        const radio = page.locator('.terminal-radio');
+        await radio.locator('summary').click();
+        await radio.getByRole('button', { name: 'Add RMC' }).click();
+        await radio.getByRole('button', { name: 'Move up RMC' }).click();
+        await radio.getByRole('button', { name: 'Save favourites' }).click();
+        await radio.getByText('Favourites saved').waitFor();
+        assert.ok(await radio.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
         await page.locator('.terminal-section[data-section="television"] > summary').click();
+        await page.getByRole('button', { name: /Visible channels/ }).click();
+        const channels = page.getByRole('dialog', { name: 'Visible channels' });
+        await channels.getByLabel('Find a channel').fill('Seven');
+        await channels.getByRole('button', { name: 'Close' }).click();
+        await page.getByRole('button', { name: /^Recordings \(/ }).click();
+        const recordings = page.getByRole('dialog', { name: 'Recordings' });
+        await recordings.getByText('Film', { exact: true }).waitFor();
+        assert.ok(await recordings.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Set times manually' }).click();
+        await page
+          .getByRole('dialog', { name: 'Manual recording' })
+          .getByLabel('Title')
+          .fill('Film');
+        await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'New recording', exact: true }).click();
         const guide = page.locator('dialog.tv-guide');
         assert.equal(await guide.locator('.tv-show').count(), 0);

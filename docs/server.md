@@ -501,6 +501,95 @@ Revisions are global, so unrelated changes may conflict; older unversioned API
 clients retain compatibility without that protection. Photo uploads are scoped
 to their editor so a late response cannot save into another account dialog.
 
+### Television and recordings
+
+Open **Terminals** and select the device by name or portrait. The Overview
+terminal entry and the Terminal badge in Accounts lead to the same page.
+Expand **Television**. **Enable TV mode** and **Disable TV mode** change
+the terminal interface. HDMI power is a separate control on the terminal.
+
+* Run a scan with the aerial connected and the tuner free. Use **Visible
+  channels** to choose which services appear on this terminal. Wait for
+  its next report to see changes. A busy tuner can delay viewing.
+* Choose **New recording**, select a channel, then a programme from the
+  terminal's guide. Guide coverage depends on the broadcast. Use manual
+  times when the programme is absent. Check channel, date and times before
+  scheduling. The terminal rejects overlapping bookings on one tuner.
+* Open **Recordings** to inspect completed and scheduled items, cancel a
+  booking or delete a recording. Confirm the selected item before deletion.
+  The terminal owns the recording files and reports the resulting state.
+
+### Radio favourites
+
+Under **Radio**, search by station name and add up to 12 favourites.
+Move stations up or down, remove unwanted entries, then choose **Save
+favourites**. An explicitly empty list hides Radio. A terminal with no
+previous selection starts with France Inter, franceinfo, France Culture,
+France Musique, FIP and Europe 1. Saving changes on one terminal leaves
+other terminals alone. If another administrator changed the list, reopen
+it before editing again.
+
+Search uses the French catalogue from [Radio Browser](https://api.radio-browser.info/).
+The server filters for working direct HTTPS MP3, AAC or AAC+ streams.
+Playlists and HLS are excluded. Availability and track information depend
+on the broadcaster. The terminal streams directly and can use saved
+stations even when directory search is unavailable.
+
+### Managing Astrid
+
+1. Open the enrolled terminal over **HTTPS** and expand **Astrid**.
+   Enter an OpenAI project API key with access to the live session and
+   delegated model. The server keeps a separate private file per enrolment
+   under its data directory in `astrid/`. Protect this directory like any
+   credential store. Ordinary backups do not include the key. After a
+   restore, check the key status and enter it again if needed.
+2. Saving the first key enables Astrid by default. An explicit off choice
+   survives key replacement. Both the terminal and server can change
+   availability and captions. Captions start off. Removing the key prevents
+   new sessions. Revoke a compromised key at the provider as well.
+3. Tailor the greeting, personality, goals, household and preferences.
+   Clear a field to use its default. Changes apply to the next call.
+   The terminal speaks French for French locales and English otherwise.
+   The chosen language leaves saved profile text and notes intact.
+
+Only an enabled, authenticated terminal fetches its own key over HTTPS
+for a live conversation. The admin page reports whether a key exists
+without returning its value. Do not put secrets into profile fields.
+Live audio and relevant context go to OpenAI. All users of one terminal
+share the profile and can hear remembered details.
+
+#### Reviewing memory
+
+| Level | Behaviour |
+| --- | --- |
+| Current conversation | Context for follow-up questions, discarded at the end of the session. |
+| Important notes | Up to 30 short notes available each call. Pin persistent details here. Automatic learning can promote a repeated preference across calls when space permits. |
+| Archive | Up to 400 dated notes. The terminal retrieves up to five relevant matches using subject, recency and repetition. |
+
+Use the memory editor to correct or remove notes. Each note can contain
+160 characters. Automatic learning of everyday preferences starts on.
+Turning it off preserves existing notes. The terminal refreshes its local
+copy at call start. Administrator changes take priority over stale device
+edits. Reload after an edit conflict. Memory does not store audio or a
+full transcript.
+
+#### Usage and costs
+
+Open **Usage & costs** on the terminal's Astrid panel to see today's
+estimate, the month to date, a month-end projection, the past 30 days
+and a cost breakdown in USD. Dates use UTC at conversation end.
+The server applies rates in `zmala_server/astrid-usage.js` to reported
+audio duration, model tokens and searches. No OpenAI organisation admin
+key is needed. Compare estimates with provider billing when rates change.
+
+Reports cover received sessions only. Interrupted sessions may be marked
+incomplete. Offline terminals can retry receipts for up to 31 days.
+Duplicates are counted once and history is limited to 400 days. Prior use,
+other clients, credits and billing adjustments can make the invoice differ.
+Receipts contain counts and timing, with no conversation text or audio.
+See the [terminal interface](../requirements/interfaces/terminal-server.md)
+for optional fields, enrolment checks and compatibility with older peers.
+
 ### Callback requests and email
 
 Pending requests are unique per requester/recipient pair and require current
