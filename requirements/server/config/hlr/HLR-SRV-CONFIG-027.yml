@@ -1,0 +1,25 @@
+active: true
+area: Terminal configuration
+derived: false
+header: Remote management of TV and radio
+level: 12.0
+links:
+- PROD009: null
+- PROD011: null
+normative: true
+ref: ''
+references:
+- path: tests/server/HLT/device-settings.test.js
+  type: file
+- path: tests/server/HLT/assistant-settings.test.js
+  type: file
+reviewed: null
+scope: Core
+text: |
+  Administrators shall manage television and radio separately for each
+  terminal. They shall be able to select visible services, inspect the
+  reported guide and recordings, request changes and choose an ordered
+  set of French radio stations.
+verification: |
+  Exercise two terminals. Request listings, schedule a recording, change
+  radio selection, then reload both device configurations and check scope.

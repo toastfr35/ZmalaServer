@@ -15,6 +15,7 @@ const scripts = [
   'ringtones',
   'terminalfields',
   'developer',
+  'radio',
   'terminals',
   'callbacks',
   'backups',

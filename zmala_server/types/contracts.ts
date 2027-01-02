@@ -51,7 +51,15 @@ export interface TvTestResults {
   power_attempts: number;
   source_attempts: number;
 }
+export interface RadioStation {
+  key: string;
+  name: string;
+  genre: string;
+  url: string;
+  codec: 'MP3' | 'AAC';
+}
 export interface TerminalProfile {
+  radio_stations?: RadioStation[];
   display_name: string;
   language: string;
   command_shell: CommandShell;
@@ -127,6 +135,7 @@ export interface TerminalContact {
   presence?: 'available' | 'push' | 'offline';
 }
 export interface TerminalConfiguration {
+  radio_logos?: Record<string, string>;
   call_photo_sharing?: boolean;
   developer_access?: JsonObject | null;
   ringtone?: string;
@@ -142,6 +151,10 @@ export interface TerminalConfiguration {
   audio_profile: AudioProfile;
   video_resolution: VideoResolution;
   video_fps: VideoFrameRate;
+  astrid_configured?: boolean;
+  radio_stations?: RadioStation[];
+  astrid_enabled?: boolean;
+  astrid_captions?: boolean;
   auto_framing: boolean;
   carousel_portraits: 3 | 5;
   tv_idle_seconds: number;

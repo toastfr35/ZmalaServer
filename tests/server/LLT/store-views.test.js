@@ -1,8 +1,8 @@
 // @test S-LLT-019
-// @requirements LLR-SRV-START-007, LLR-SRV-DIR-024, LLR-SRV-DIR-027, LLR-SRV-DIR-028, LLR-SRV-DIR-032, LLR-SRV-APP-003, LLR-SRV-CONFIG-021, LLR-SRV-CONFIG-022, LLR-SRV-ENROLL-005
+// @requirements LLR-SRV-START-007, LLR-SRV-DIR-024, LLR-SRV-DIR-027, LLR-SRV-DIR-028, LLR-SRV-DIR-032, LLR-SRV-APP-003, LLR-SRV-CONFIG-021, LLR-SRV-CONFIG-022, LLR-SRV-ENROLL-005, LLR-SRV-CONFIG-031
 // @environment portable
-// @plan Create isolated accounts, mutate revisions and reassign serials; assert random independent credentials, private cached terminal and phone directory views, ordering shared across accounts and invalidated by edits, compare-and-set settings, device-owned profiles and bootstrap identity. Check that each Terminal receives its own portrait and a removal advances the configuration revision. Feed network-interface fixtures to check LAN address preference and fallback.
-// @pass Every identity, privacy, invalidation and rejected-write assertion must pass; HTTP active-call exclusion is checked separately.
+// @plan Create isolated accounts, mutate revisions and reassign serials; assert random independent credentials, private cached terminal and phone directory views, ordering shared across accounts and invalidated by edits, compare-and-set settings, device-owned profiles and bootstrap identity. Check that each Terminal receives its own portrait and a removal advances the configuration revision. Feed network-interface fixtures to check LAN address preference and fallback. Set, replace and remove a key, update memory and change captions on both routes.
+// @pass Every identity, privacy, invalidation and rejected-write assertion must pass; HTTP active-call exclusion is checked separately. Only an enabled device receives its own key and rejected or stale writes preserve settings.
 
 'use strict';
 const test = require('node:test');
@@ -227,4 +227,122 @@ test('phone views share the revision cache without exposing secrets or retaining
   s.deleteGroup('family');
   assert.deepEqual(s.appConfig('phone1').contacts, []);
   assert.equal(build.mock.callCount(), 3);
+});
+
+test('Astrid defaults on with a key, honors both switches and never publishes credentials in snapshots', async (t) => {
+  const { context, request, response } = require('../../support/server/unit-fixture');
+  const { createHandler } = require('../../../zmala_server/http/handler');
+  const store = storeFixture(t);
+  const handler = createHandler(context(store));
+  const { admin_token: admin, users } = store.value;
+  const { device_id: serial, device_token: device } = users.term1;
+  const route = '/api/astrid?id=term1';
+  const live = '/api/device/astrid';
+  const key = 'sk-test-00000000000000000000';
+  async function send(token, url, method = 'GET', value = undefined, encrypted = true) {
+    const res = response();
+    await handler(
+      request(url, {
+        headers: { authorization: 'Bearer ' + token },
+        method,
+        value,
+        socket: { encrypted },
+      }),
+      res,
+    );
+    return res;
+  }
+  const write = (change) => send(admin, route, 'PUT', { serial, ...change });
+  const setDevice = (enabled) =>
+    send(device, '/api/device/settings', 'POST', {
+      settings: { astrid_enabled: enabled },
+      expected: { astrid_enabled: !enabled },
+    });
+  assert.equal(store.config('term1').astrid_enabled, false);
+  assert.equal((await send(device, live)).status, 403);
+  assert.equal((await setDevice(true)).status, 409);
+  assert.equal((await send(device, route)).status, 401);
+  assert.equal((await send(admin, route, 'PUT', { serial, key }, false)).status, 403);
+  assert.equal((await write({ key, captions: true })).status, 400);
+  assert.equal((await write({ remove: true })).status, 400);
+  assert.equal((await send(admin, route, 'DELETE', { serial, memory: {} })).status, 400);
+  assert.equal(store.config('term1').astrid_configured, false);
+  assert.equal((await write({ serial: 'wrong', key })).status, 409);
+  assert.equal((await write({ key: 'bad' })).status, 400);
+  assert.deepEqual((await write({ key })).json(), {
+    astrid_configured: true,
+    astrid_enabled: true,
+    astrid_captions: false,
+  });
+  assert.equal((await write({ captions: true })).json().astrid_captions, true);
+  assert.equal(store.config('term1').astrid_captions, true);
+  const hidden = await send(device, '/api/device/settings', 'POST', {
+    settings: { astrid_captions: false },
+    expected: { astrid_captions: true },
+  });
+  assert.equal(hidden.json().astrid_captions, false);
+  assert.equal(hidden.json().astrid_enabled, true);
+  assert.equal((await send(users.phone1.device_token, live)).status, 403);
+  assert.equal((await send(device, live, 'GET', undefined, false)).status, 403);
+  const profile = {
+    greeting: 'Bonjour !',
+    personality: 'Tutoyer',
+    goals: 'Aider',
+    household: 'Maison de test',
+    preferences: 'Jardinage',
+  };
+  assert.equal((await write({ profile: { ...profile, greeting: '<say>' } })).status, 400);
+  assert.equal((await write({ profile })).status, 200);
+  const settings = (await send(admin, route)).json();
+  assert.deepEqual(settings.profile, profile);
+  assert.equal(settings.key, undefined);
+  const endpoint = live + '/memory';
+  const archive = Array.from({ length: 400 }, (_, i) => ({
+    text: 'Film ' + i,
+    category: 'Culture',
+    date: '2026-04-01',
+    hits: 1,
+  }));
+  const draft = { ...settings.memory, notes: ['Aime · jazz'], archive };
+  assert.equal((await send(device, endpoint, 'POST', draft, false)).status, 403);
+  assert.equal((await send(device, endpoint, 'POST', draft)).status, 200);
+  const saved = (await send(admin, route)).json().memory;
+  assert.deepEqual(saved.notes, draft.notes);
+  assert.deepEqual(saved.archive, archive);
+  assert.equal((await send(device, endpoint, 'POST', { ...saved, notes: [] })).status, 409);
+  assert.equal(
+    (await write({ memory: { ...saved, archive: [...archive, archive[0]] } })).status,
+    400,
+  );
+  assert.equal((await write({ memory: { ...saved, notes: Array(31).fill('x') } })).status, 400);
+  assert.equal(
+    (await write({ memory: { ...saved, archive: [{ ...archive[0], date: '2025-02-31' }] } }))
+      .status,
+    400,
+  );
+  assert.equal((await write({ memory: draft })).status, 409);
+  assert.equal((await write({ memory: { ...saved, notes: [], enabled: false } })).status, 200);
+  assert.equal((await send(device, endpoint, 'POST', saved)).status, 409);
+  const reply = await send(device, live);
+  assert.deepEqual(reply.json().profile, profile);
+  assert.deepEqual(reply.json().memory.notes, []);
+  assert.equal((await send(device, endpoint, 'POST', reply.json().memory)).status, 403);
+  assert.equal(
+    JSON.stringify([store.config('term1'), store.admin(), store.value]).includes(profile.household),
+    false,
+  );
+  assert.equal(reply.json().key, key);
+  assert.equal(reply.headers['Cache-Control'], 'no-store');
+  assert.equal(
+    JSON.stringify([store.value, store.config('term1'), store.admin()]).includes(key),
+    false,
+  );
+  assert.equal((await setDevice(false)).json().astrid_enabled, false);
+  assert.equal((await send(device, live)).status, 403);
+  assert.equal((await write({ key: key + '2' })).json().astrid_enabled, false);
+  assert.equal((await write({ enabled: true })).json().astrid_enabled, true);
+  assert.equal((await send(device, live)).json().key, key + '2');
+  assert.equal((await send(admin, route, 'DELETE', { serial })).json().astrid_configured, false);
+  assert.equal((await send(device, live)).status, 403);
+  assert.equal(store.config('term1').astrid_enabled, false);
 });

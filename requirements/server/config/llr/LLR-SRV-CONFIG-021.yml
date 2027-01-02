@@ -9,10 +9,6 @@ links:
 normative: true
 ref: ''
 references:
-- path: zmala_server/tv-logos.js
-  type: file
-- path: zmala_server/television.js
-  type: file
 - path: tests/server/LLT/http-policy.test.js
   type: file
 - path: tests/server/LLT/store-views.test.js
@@ -32,20 +28,9 @@ references:
 reviewed: null
 scope: Core
 text: |
-  Separate television reports shall accept only enrolled terminal identities.
-  Reports may request PNG logos for up to ten reported service IDs. Resolve
-  names against the shipped catalogue and omit unmatched stations.
-  Administrators may queue TV enablement, scanning, visible service selection,
-  scheduling, cancellation and deletion. Retain each request until acknowledged.
-  New recordings shall offer a channel-first TV guide with day and title
-  filters and explicit scheduling at the programme's original times. Request
-  listings only from the selected terminal for a reported service. Cache at
-  most 1024 listings per service for up to five minutes independently of
-  command delivery. Retain manual scheduling for missing listings.
-  Reject schedule overlaps with pending, scheduled and active recordings.
-  Both manual and guide scheduling shall show a conflict dialog explaining
-  the single-recording limit and keep the existing booking. Allow adjacent times.
-  Local writes shall permit only language, automatic answer, framing, volume,
+  Conversation captions default to off. Local changes to Astrid enablement
+  or captions shall use a separate compare-and-set write.
+  Other local writes shall permit only language, automatic answer, framing, volume,
   ringtone, portrait count, TV timeout, USB power mode, USB idle timeout (60, 120, 180, 300, 600 or 1800 seconds, default 180), TV model and TV test
   results fields. Results shall belong to the enrolled device and selected
   model, and only the enrolled Terminal shall submit them. A model change
@@ -54,5 +39,4 @@ text: |
   return 409 before mutation. An unchanged retry shall preserve the revision and
   still wait for persistence.
 verification: |
-  Verify channel selection, guide replies and scheduling from a programme.
   Interleave local and administrator writes. Test forbidden fields, mismatched expected keys, conflicts, unchanged retries and delayed persistence. Check USB and TV preferences, model changes, result binding and structural equality of retried results.

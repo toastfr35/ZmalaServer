@@ -11,6 +11,60 @@ const { sshStatus, setSsh } = require('../server-ssh');
 async function adminRoutes(req, res, url, context) {
   const { store, sipServer, callbacks, consoleJobs, terminalStatuses, writeBootstrap } = context;
   const v = store.value;
+  if (url.pathname === '/api/astrid/usage' && req.method === 'GET') {
+    const astrid = require('../astrid');
+    astrid.requireHttps(req);
+    const { file } = astrid.enrollment(store, url.searchParams.get('id') || '');
+    return sendResponse(res, 200, require('../astrid-usage').report(file));
+  }
+  if (url.pathname === '/api/radio') {
+    const radio = require('../radio');
+    const id = url.searchParams.get('id') || '';
+    const profile = store.requireTerminal(id);
+    if (req.method === 'GET') {
+      const query = url.searchParams.get('q');
+      const rows = query === null ? radio.favourites(profile) : await radio.search(query);
+      const logos = require('../radio-logos').logos(rows);
+      return sendResponse(
+        res,
+        200,
+        query === null ? { stations: rows, logos } : { results: rows, logos },
+      );
+    }
+    if (req.method !== 'PUT') throw httpError(405, 'Invalid method.');
+    const body = await readJson(req, 4096);
+    const target = store.requireTerminal(id);
+    const stations = radio.resolveStations(target, body.stations, body.expected);
+    if (JSON.stringify(body.stations) !== JSON.stringify(body.expected)) {
+      target.radio_stations = stations;
+      store.changed();
+    }
+    await store.flush();
+    return sendResponse(res, 200, { stations });
+  }
+  if (url.pathname === '/api/astrid') {
+    const { requireHttps, adminSettings, changeAstrid } = require('../astrid');
+    requireHttps(req);
+    const id = url.searchParams.get('id') || '';
+    store.requireTerminal(id);
+    if (req.method === 'GET') return sendResponse(res, 200, adminSettings(store, id));
+    if (req.method === 'PUT' || req.method === 'DELETE') {
+      const update = await readJson(req, 524288);
+      const remove = req.method === 'DELETE';
+      if ((remove && Object.keys(update).length !== 1) || 'remove' in update)
+        throw httpError(400, 'Use DELETE with the terminal serial to remove a key.');
+      const result = changeAstrid(
+        store,
+        id,
+        remove ? { serial: update.serial, remove: true } : update,
+      );
+      // Capture the accepted revision before yielding to other requests.
+      const reply = 'memory' in update ? adminSettings(store, id).memory : result;
+      await store.flush();
+      return sendResponse(res, 200, reply);
+    }
+    throw httpError(405, 'Invalid method.');
+  }
   if (url.pathname === '/api/television' && ['GET', 'POST'].includes(req.method || '')) {
     const input = req.method === 'POST' ? await readJson(req, 8192) : undefined;
     const tv = require('../television').television(store, url.searchParams.get('id') || '');

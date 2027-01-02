@@ -1,0 +1,49 @@
+active: true
+area: Terminal configuration
+derived: false
+header: Assistant credentials and shared household context
+level: 115.0
+links:
+- HLR-SRV-CONFIG-028: null
+normative: true
+ref: ''
+references:
+- path: zmala_server/astrid.js
+  type: file
+- path: zmala_server/http/admin-routes.js
+  type: file
+- path: zmala_server/http/device-routes.js
+  type: file
+- path: zmala_server/web/admin-terminals.js
+  type: file
+- path: tests/server/LLT/store-views.test.js
+  type: file
+- path: tests/server/LLT/admin-view.test.js
+  type: file
+reviewed: null
+scope: Core
+text: |
+  Administrators may set, replace and remove a per-enrollment OpenAI key
+  over HTTPS. Astrid defaults to enabled with a key and is unavailable without
+  one. An explicit off preference shall survive key replacement. Only an enabled
+  terminal may retrieve its own key over HTTPS. Ordinary configuration and admin snapshots
+  shall expose only key presence, effective permission and caption preference.
+  The dedicated Astrid editor shall manage greeting, personality, goals,
+  household and preferences plus up to 30 important and 400 dated long-term
+  notes per enrollment. Reject stale revisions and ambiguous multi-setting
+  writes. Devices may not change pinned notes or override disabled learning.
+  Isolate secrets, memory and estimated usage across enrollment changes.
+  Never include the key in administrator responses, backups or logs.
+  The editor shall permit review, amendment, pinning and removal of
+  notes and switching off automatic learning without erasing prior notes.
+  Enable learning initially. Limit each note to 160 characters. Limit the
+  greeting to 240 characters and each other profile field to 1200.
+  A blank override restores its default. Preserve existing history on
+  updates from clients that omit the archive. Reject a write addressed to
+  a different serial or a memory update for a replaced enrollment.
+verification: |
+  Check profile and memory isolation, learning controls, pinning, archive limits, editing and stale writes.
+  Verify Astrid with a dummy key through both settings paths. Check isolation,
+  default enablement, replacement while disabled and removal.
+  Inspect administrator views after saving, check missing optional fields
+  and test wrong serial, wrong transport and a replacement enrollment.

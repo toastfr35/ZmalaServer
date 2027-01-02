@@ -82,6 +82,8 @@ function liveSignature() {
 }
 /** @type {Record<string, string>} */
 const icons = {
+  television: 'M2 4h20v14H2zM8 21h8M7 9h10M7 13h6',
+  time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
   video: 'M15 10l6-3v10l-6-3M4 5h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
   overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   accounts:
@@ -1839,6 +1841,185 @@ async function openDeveloperAccess(id) {
   await refresh();
 }
 
+// admin-radio.js
+// @llr LLR-SRV-CONFIG-030
+/** @typedef {import('../types/contracts').RadioStation} Station */
+
+/** @param {HTMLDetailsElement} section @param {string} id */
+function buildRadio(section, id) {
+  const url = '/api/radio?id=' + encodeURIComponent(id);
+  const box = el('div', null, 'radio-panel');
+  const list = el('div');
+  const results = el('div', null, 'radio-results');
+  const count = el('strong');
+  const message = el('small');
+  message.setAttribute('role', 'status');
+  const search = el('form', null, 'radio-line');
+  const input = el('input');
+  input.type = 'search';
+  input.placeholder = 'Station name';
+  input.maxLength = 80;
+  input.setAttribute('aria-label', 'Search French stations');
+  const find = el('button', 'Search', 'secondary');
+  search.append(input, find);
+  const save = actionButton(
+    'Save favourites',
+    async () => {
+      const stations = keys();
+      save.disabled = true;
+      box.inert = true;
+      try {
+        await api(url, 'PUT', { expected, stations });
+        expected = stations;
+        message.textContent = 'Favourites saved';
+      } catch (error) {
+        message.textContent = error instanceof Error ? error.message : 'Could not save favourites.';
+        save.disabled = false;
+      } finally {
+        box.inert = false;
+      }
+    },
+    'primary',
+  );
+  const header = el('div', null, 'radio-line');
+  header.append(count, save);
+  const left = el('div');
+  left.append(header, message, list);
+  const right = el('div');
+  right.append(
+    el('strong', 'French stations'),
+    search,
+    results,
+    el('small', 'Radio Browser · Direct HTTPS streams'),
+  );
+  box.append(left, right);
+  const loading = el('div', null, 'radio-panel');
+  section.append(loading);
+  /** @type {Station[]} */
+  let chosen = [];
+  /** @type {Station[]} */
+  let matches = [];
+  /** @type {WeakMap<Station,string>} */
+  const artwork = new WeakMap();
+  /** @param {Station[]} stations @param {Record<string,string>} [logos] */
+  function rememberLogos(stations, logos) {
+    for (const station of stations) {
+      const url = logos?.[station.key];
+      if (url && /^\/api\/radio-logos\/[a-f0-9]{64}\.png$/.test(url)) artwork.set(station, url);
+    }
+  }
+  /** @type {string[]} */
+  let expected = [];
+  const keys = () => chosen.map((s) => s.key);
+  /** @param {Station} station */
+  function row(station) {
+    const line = el('div', null, 'radio-line radio-station');
+    const label = el('span', station.name);
+    const logo = artwork.get(station);
+    if (logo) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = logo;
+      img.onerror = () => img.remove();
+      line.append(img);
+    }
+    label.title = station.name;
+    line.append(label);
+    return line;
+  }
+  function showMatches() {
+    results.replaceChildren();
+    if (!matches.length) results.append(el('small', 'No matching stations. Try a different name.'));
+    for (const station of matches) {
+      const line = row(station);
+      const picked = keys().includes(station.key);
+      const add = actionButton(picked ? 'Added' : 'Add', () => {
+        chosen.push(station);
+        render();
+      });
+      add.disabled = picked || chosen.length >= 12;
+      add.setAttribute('aria-label', (picked ? 'Added ' : 'Add ') + station.name);
+      line.append(el('small', station.codec), add);
+      results.append(line);
+    }
+  }
+  function render() {
+    count.textContent = 'Favourites · ' + chosen.length + ' / 12';
+    save.disabled = JSON.stringify(keys()) === JSON.stringify(expected);
+    message.textContent = !chosen.length
+      ? 'An empty list hides Radio on the terminal.'
+      : chosen.length === 12
+        ? 'Remove a station to add another.'
+        : save.disabled
+          ? 'In terminal order'
+          : 'Unsaved changes';
+    list.replaceChildren();
+    chosen.forEach((station, i) => {
+      const line = row(station);
+      line.prepend(el('b', String(i + 1)));
+      for (const [direction, symbol] of /** @type {const} */ ([
+        [-1, '↑'],
+        [1, '↓'],
+        [0, '×'],
+      ])) {
+        const button = actionButton(symbol, () => {
+          chosen.splice(i, 1);
+          if (direction) chosen.splice(i + direction, 0, station);
+          render();
+        });
+        button.disabled = direction !== 0 && !chosen[i + direction];
+        button.title =
+          (direction === -1 ? 'Move up ' : direction ? 'Move down ' : 'Remove ') + station.name;
+        button.setAttribute('aria-label', button.title);
+        line.append(button);
+      }
+      list.append(line);
+    });
+    if (!find.disabled) showMatches();
+  }
+  async function lookup() {
+    find.disabled = true;
+    results.textContent = 'Searching…';
+    try {
+      const data = /** @type {{results:Station[],logos?:Record<string,string>}} */ (
+        /** @type {unknown} */ (await api(url + '&q=' + encodeURIComponent(input.value)))
+      );
+      matches = data.results;
+      rememberLogos(matches, data.logos);
+      showMatches();
+    } catch (error) {
+      results.textContent = error instanceof Error ? error.message : 'Search unavailable.';
+    } finally {
+      find.disabled = false;
+    }
+  }
+  search.onsubmit = (event) => {
+    event.preventDefault();
+    if (!find.disabled) void lookup();
+  };
+  let started = false;
+  section.addEventListener('toggle', async () => {
+    if (!section.open || started) return;
+    started = true;
+    loading.textContent = 'Loading favourites…';
+    try {
+      const data = /** @type {{stations:Station[],logos?:Record<string,string>}} */ (
+        /** @type {unknown} */ (await api(url))
+      );
+      rememberLogos(data.stations, data.logos);
+      chosen = data.stations;
+      expected = keys();
+      render();
+      loading.replaceWith(box);
+      await lookup();
+    } catch (error) {
+      started = false;
+      loading.textContent = error instanceof Error ? error.message : 'Could not load favourites.';
+    }
+  });
+}
+
 // admin-terminals.js
 // Device association and settings editor. Serial numbers identify hardware independently of SIP usernames.
 /** @param {HTMLElement} card @param {string} title @param {string} kind @returns {import('../types/admin-dom').TerminalForm} */
@@ -2236,7 +2417,18 @@ function buildTerminalCard(id, openSection = 'device-details') {
   details.append(el('div', null, 'terminal-summary'), buildAssociationForm(card, id));
   const tv = terminalSection(card, 'television', 'Television', 'Channels · scan · recordings');
   buildTelevision(tv, id);
-  card.append(el('div', null, 'terminal-quick-status'), details, tv, buildDevicesForm(card, id));
+  const radio = terminalSection(card, 'radio', 'Radio', 'France · Up to 12 favourites');
+  buildRadio(radio, id);
+  const astrid = terminalSection(card, 'astrid', 'Astrid', 'AI assistant · OpenAI');
+  buildAstrid(astrid, id);
+  card.append(
+    el('div', null, 'terminal-quick-status'),
+    details,
+    tv,
+    radio,
+    astrid,
+    buildDevicesForm(card, id),
+  );
   for (const section of card.querySelectorAll('details.terminal-section'))
     if (section instanceof HTMLDetailsElement)
       section.open = section.dataset.section === openSection;
@@ -2305,6 +2497,497 @@ function terminalId(card) {
   return id;
 }
 
+/** @typedef {{text:string,category:string,date:string,hits:number}} AstridNote */
+/** @typedef {{revision:string,enabled:boolean,notes:string[],archive?:AstridNote[],auto?:string[]}} AstridMemory */
+/** @param {HTMLElement} editor @param {string} url @param {string} serial
+ * @param {Record<string,string>} defaults @param {Record<string,string>} profile @param {AstridMemory} memory */
+function astridEditor(editor, url, serial, defaults, profile, memory) {
+  const grid = el('div', null, 'astrid-grid');
+  const fields = new Map();
+  const feedback = el('small', 'Changes apply to the next conversation.');
+  feedback.setAttribute('role', 'status');
+  const save = actionButton(
+    'Save profile',
+    async () => {
+      const draft = Object.fromEntries(
+        [...fields].map(([name, field]) => [name, field.value.trim()]),
+      );
+      await api(url, 'PUT', { serial, profile: draft });
+      if ([...fields].some(([name, field]) => field.value.trim() !== draft[name])) return;
+      for (const [name, field] of fields) field.value = draft[name] || defaults[name];
+      save.disabled = true;
+      feedback.textContent = 'Profile saved for the next conversation.';
+    },
+    'primary',
+  );
+  save.disabled = true;
+  for (const [name, title, hint] of [
+    ['greeting', 'Greeting', 'The first words Astrid says'],
+    ['personality', 'Personality and tone', 'How should Astrid speak?'],
+    ['goals', 'Goals', 'What should Astrid help with?'],
+    [
+      'household',
+      'People and household',
+      'Who uses this terminal? Include names and relationships if useful.',
+    ],
+    ['preferences', 'Preferences and routines', 'Favourite programmes, hobbies or daily routines'],
+  ]) {
+    const label = el('label', title);
+    const field = el('textarea');
+    field.rows = name === 'greeting' ? 2 : 4;
+    field.maxLength = name === 'greeting' ? 240 : 1200;
+    field.value = profile[name] || defaults[name] || '';
+    field.placeholder = hint;
+    field.oninput = () => {
+      save.disabled = false;
+      feedback.textContent = 'Unsaved profile changes';
+    };
+    fields.set(name, field);
+    label.append(field);
+    grid.append(label);
+  }
+  const actions = el('div', null, 'tv-bar');
+  actions.append(save, feedback);
+  const box = el('div', null, 'astrid-memory');
+  editor.replaceChildren(
+    el('h3', 'Conversation profile'),
+    el(
+      'small',
+      'Shared by everyone using this terminal. The profile, important notes and relevant search results are shared with OpenAI. Leave a field blank to use its default.',
+    ),
+    grid,
+    actions,
+    box,
+  );
+  function renderMemory() {
+    const enabled = el('input');
+    enabled.type = 'checkbox';
+    enabled.checked = memory.enabled;
+    const label = el('label', null, 'astrid-learn');
+    label.append(enabled, 'Remember everyday preferences and interests automatically');
+    const important = memory.notes.map((text) => ({
+      text,
+      category: 'Autre',
+      date: new Date().toISOString().slice(0, 10),
+      hits: 1,
+    }));
+    const auto = new Set(memory.auto || []);
+    const archive = (memory.archive || []).map((n) => ({ ...n }));
+    const title = el('h4');
+    const count = el('h4');
+    const list = el('div', null, 'astrid-notes');
+    const history = el('div', null, 'astrid-notes');
+    const search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Search long-term memory';
+    search.setAttribute('aria-label', search.placeholder);
+    const info = el('small', '');
+    info.setAttribute('role', 'status');
+    let page = 0;
+    const apply = actionButton(
+      'Save memory',
+      async () => {
+        const notes = important.map((n) => n.text.trim()).filter(Boolean);
+        const draft = {
+          revision: memory.revision,
+          enabled: enabled.checked,
+          notes,
+          auto: notes.filter((n) => auto.has(n)),
+          archive: archive.filter((n) => n.text.trim()),
+        };
+        box.inert = true;
+        try {
+          const result = await api(url, 'PUT', { serial, memory: draft });
+          memory = /** @type {AstridMemory} */ (/** @type {unknown} */ (result));
+          renderMemory();
+          notice('Memory saved for the next conversation.');
+        } finally {
+          box.inert = false;
+        }
+      },
+      'primary',
+    );
+    apply.disabled = true;
+    function dirty() {
+      apply.disabled = false;
+      info.textContent = 'Unsaved memory changes';
+    }
+    enabled.onchange = dirty;
+    const pager = el('div', null, 'tv-bar');
+    const previous = actionButton('Previous', () => {
+      page--;
+      draw();
+    });
+    const next = actionButton('Next', () => {
+      page++;
+      draw();
+    });
+    const range = el('small');
+    pager.append(previous, range, next);
+    /** @param {AstridNote} entry @param {boolean} pinned */
+    function row(entry, pinned) {
+      const line = el('div', null, 'astrid-note');
+      const note = el('input');
+      note.value = entry.text;
+      note.maxLength = 160;
+      note.setAttribute('aria-label', pinned ? 'Memory note' : 'Long-term note');
+      note.oninput = () => {
+        auto.delete(entry.text);
+        entry.text = note.value;
+        dirty();
+      };
+      const source = pinned ? important : archive;
+      const target = pinned ? archive : important;
+      function remove() {
+        auto.delete(entry.text);
+        source.splice(source.indexOf(entry), 1);
+        dirty();
+      }
+      const move = actionButton(pinned ? 'Unpin' : 'Pin', () => {
+        remove();
+        target.unshift(entry);
+        search.value = '';
+        page = 0;
+        draw();
+      });
+      move.disabled = target.length >= (pinned ? 400 : 30);
+      line.append(note);
+      if (!pinned) {
+        const category = el('select');
+        category.setAttribute('aria-label', 'Category');
+        for (const name of [
+          'Loisirs',
+          'Jardin',
+          'Culture',
+          'Télévision',
+          'Cuisine',
+          'Préférence',
+          'Autre',
+        ]) {
+          const opt = el('option', name);
+          opt.value = name;
+          category.append(opt);
+        }
+        category.value = entry.category;
+        category.onchange = () => {
+          entry.category = category.value;
+          dirty();
+        };
+        line.append(category, el('small', entry.date + ' · ×' + entry.hits));
+      } else if (auto.has(entry.text)) {
+        line.append(
+          actionButton('Pin', () => {
+            auto.delete(entry.text);
+            dirty();
+            draw();
+          }),
+        );
+        move.textContent = 'Move to history';
+      }
+      line.append(
+        move,
+        actionButton('Remove', () => {
+          remove();
+          draw();
+        }),
+      );
+      return line;
+    }
+    /** @param {boolean} pinned */
+    function add(pinned) {
+      const target = pinned ? important : archive;
+      target.unshift({
+        text: '',
+        date: new Date().toISOString().slice(0, 10),
+        category: 'Autre',
+        hits: 1,
+      });
+      page = 0;
+      search.value = '';
+      draw();
+      (pinned ? list : history).querySelector('input')?.focus();
+    }
+    const addImportant = actionButton('Add important note', () => add(true));
+    const addHistory = actionButton('Add long-term note', () => add(false));
+    function draw() {
+      title.textContent = 'Important · ' + important.length + ' / 30';
+      count.textContent = 'Long-term · ' + archive.length + ' / 400';
+      list.replaceChildren(...important.map((n) => row(n, true)));
+      const matches = archive.filter((n) =>
+        (n.text + ' ' + n.category + ' ' + n.date)
+          .toLowerCase()
+          .includes(search.value.toLowerCase()),
+      );
+      page = Math.max(0, Math.min(page, Math.ceil(matches.length / 8) - 1));
+      const offset = page * 8;
+      history.replaceChildren(...matches.slice(offset, offset + 8).map((n) => row(n, false)));
+      if (!matches.length)
+        history.append(
+          el('small', search.value ? 'No matching notes.' : 'No long-term memories yet.'),
+        );
+      pager.hidden = matches.length <= 8;
+      previous.disabled = page === 0;
+      next.disabled = offset + 8 >= matches.length;
+      range.textContent =
+        offset + 1 + '–' + Math.min(offset + 8, matches.length) + ' of ' + matches.length;
+      addImportant.disabled = important.length >= 30;
+      addHistory.disabled = archive.length >= 400;
+    }
+    search.oninput = () => {
+      page = 0;
+      draw();
+    };
+    const top = el('div', null, 'tv-bar');
+    top.append(title, addImportant);
+    const bottom = el('div', null, 'tv-bar');
+    bottom.append(count, search, addHistory);
+    const controls = el('div', null, 'tv-bar');
+    controls.append(apply, info);
+    box.replaceChildren(
+      el('h3', 'Learned memory'),
+      label,
+      el(
+        'small',
+        'Learning happens after calls. Turning it off keeps existing notes. Everyone using this terminal shares these memories.',
+      ),
+      top,
+      el(
+        'small',
+        'Available in every call. Repeated preferences move here automatically. Pin to protect a note from automatic changes.',
+      ),
+      list,
+      bottom,
+      el(
+        'small',
+        'Searched when relevant. Each note shows its date and number of mentions. The oldest notes are replaced when full.',
+      ),
+      history,
+      pager,
+      controls,
+    );
+    draw();
+  }
+  renderMemory();
+}
+
+/** @typedef {ReturnType<typeof import('../astrid-usage').report>} UsageReport */
+
+/** @param {string} id */
+function openUsage(id) {
+  const dialog = el('dialog', null, 'astrid-usage');
+  dialog.setAttribute('aria-label', 'Usage & costs');
+  const head = el('div', null, 'tv-bar');
+  const body = el('div');
+  const status = el('small');
+  status.setAttribute('role', 'status');
+  const refresh = actionButton('Refresh', load);
+  head.append(
+    el('h2', 'Usage & costs'),
+    refresh,
+    actionButton('Close', () => dialog.close()),
+  );
+  dialog.append(
+    head,
+    el('small', terminalUser(id).name + ' · Astrid · Estimated USD · UTC'),
+    body,
+    status,
+  );
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  async function load() {
+    status.textContent = 'Loading usage…';
+    refresh.disabled = true;
+    try {
+      const data = /** @type {UsageReport} */ (
+        /** @type {unknown} */ (await api('/api/astrid/usage?id=' + encodeURIComponent(id)))
+      );
+      renderUsage(body, data);
+      status.textContent = data.since
+        ? 'Tracking since ' +
+          data.since +
+          '. Estimates use OpenAI list prices. Discounts and credits are excluded.'
+        : 'Usage will appear here after the first conversation.';
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Could not load usage.';
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+  void load();
+}
+
+/** @param {HTMLElement} body @param {UsageReport} data */
+function renderUsage(body, { today, month, daily, projected, observed, since }) {
+  /** @param {number} value */
+  const usd = (value) => (value > 0 && value < 0.005 ? '< $0.01' : '$' + value.toFixed(2));
+  /** @param {number} seconds */
+  const time = (seconds) =>
+    Math.floor(seconds / 60) + 'm ' + String(seconds % 60).padStart(2, '0') + 's';
+  const cards = el('div', null, 'usage-summary');
+  /** @param {string} label @param {number|null} value @param {string} detail */
+  function card(label, value, detail) {
+    const item = el('div');
+    item.append(
+      el('small', label),
+      el('strong', value === null ? '—' : usd(value)),
+      el('small', detail),
+    );
+    cards.append(item);
+  }
+  card('Today', since ? today.total : null, time(today.seconds));
+  card('This month', since ? month.total : null, time(month.seconds));
+  card(
+    'Month-end projection',
+    projected,
+    since ? 'Based on ' + observed + (observed === 1 ? ' day' : ' days') : 'Awaiting usage',
+  );
+  body.replaceChildren(cards);
+  if (!since) return;
+  const chart = el('div', null, 'usage-chart');
+  const caption = el('div', null, 'usage-caption');
+  const detail = el('small');
+  caption.append(el('strong', 'Daily cost · 30 days'), detail);
+  const max = Math.max(...daily.map((day) => day.total), 0.001);
+  daily.forEach((day) => {
+    const bar = el('button');
+    bar.type = 'button';
+    const label = day.date + ' · ' + (day.date < since ? 'No data' : usd(day.total));
+    bar.setAttribute('aria-label', label);
+    bar.setAttribute('aria-pressed', 'false');
+    const fill = el('span');
+    fill.style.height = day.total ? Math.max(4, (100 * day.total) / max) + '%' : '2px';
+    bar.append(fill);
+    function select() {
+      chart.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+      bar.setAttribute('aria-pressed', 'true');
+      detail.textContent = label;
+    }
+    bar.onclick = bar.onfocus = bar.onmouseenter = select;
+    chart.append(bar);
+    if (day === daily[daily.length - 1]) select();
+  });
+  const rows = el('div', null, 'usage-breakdown');
+  /** @param {string} name @param {string|number} a @param {string|number} b */
+  function row(name, a, b) {
+    const line = el('div');
+    line.append(el('span', name), el('span', String(a)), el('span', String(b)));
+    rows.append(line);
+  }
+  row('Breakdown', 'Today', 'This month');
+  row('Conversations', today.calls, month.calls);
+  row('Voice · GPT-Live', usd(today.voice), usd(month.voice));
+  row('Reasoning · Terra', usd(today.reasoning), usd(month.reasoning));
+  row(
+    'Web searches',
+    today.searches + ' · ' + usd(today.web),
+    month.searches + ' · ' + usd(month.web),
+  );
+  row('Estimated total', usd(today.total), usd(month.total));
+  body.append(caption, chart, rows);
+  if (month.partial)
+    body.append(
+      el(
+        'p',
+        month.partial +
+          ' conversation' +
+          (month.partial === 1 ? ' has' : 's have') +
+          ' incomplete usage this month. Totals may be inaccurate.',
+        'tv-note',
+      ),
+    );
+}
+
+/** @param {HTMLDetailsElement} section @param {string} id */
+function buildAstrid(section, id) {
+  const url = '/api/astrid?id=' + encodeURIComponent(id);
+  const serial = terminalUser(id).device_id;
+  const panel = el('div', null, 'tv-panel');
+  const editor = el('div', null, 'astrid-editor');
+  section.append(panel, editor);
+  let revision = 0;
+  /** @param {string} method @param {Record<string,unknown>} [change] */
+  async function refresh(method, change) {
+    const current = ++revision;
+    const result =
+      /** @type {{astrid_enabled:boolean,astrid_configured:boolean,astrid_captions:boolean,profile?:Record<string,string>,defaults?:Record<string,string>,memory?:AstridMemory}} */ (
+        /** @type {unknown} */ (await api(url, method, change))
+      );
+    if (current !== revision || !section.open) return;
+    if (method === 'GET' && result.defaults && result.memory)
+      astridEditor(editor, url, serial, result.defaults, result.profile || {}, result.memory);
+    const configured = result.astrid_configured;
+    const enabled = result.astrid_enabled;
+    const bar = el('div', null, 'tv-bar');
+    const stateLabel = el('strong', enabled ? 'Astrid enabled' : 'Astrid disabled');
+    stateLabel.setAttribute('role', 'status');
+    bar.append(stateLabel, el('small', configured ? 'OpenAI key saved' : 'No OpenAI key'));
+    if (configured)
+      bar.append(
+        actionButton(enabled ? 'Disable Astrid' : 'Enable Astrid', () =>
+          refresh('PUT', { serial, enabled: !enabled }),
+        ),
+      );
+    const captions = result.astrid_captions === true;
+    const toggle = actionButton(
+      captions ? 'Hide conversation text' : 'Show conversation text',
+      () => refresh('PUT', { serial, captions: !captions }),
+    );
+    bar.append(toggle);
+    bar.append(actionButton('Usage & costs', () => openUsage(id), 'secondary', 'activity'));
+    const row = el('div', null, 'tv-bar');
+    const input = el('input');
+    input.type = 'password';
+    input.autocomplete = 'new-password';
+    input.spellcheck = false;
+    input.placeholder = configured ? 'New OpenAI API key' : 'OpenAI API key';
+    input.setAttribute('aria-label', input.placeholder);
+    const save = actionButton(
+      configured ? 'Replace key' : 'Save key',
+      async () => {
+        const key = input.value.trim();
+        input.value = '';
+        save.disabled = true;
+        await refresh('PUT', { serial, key });
+      },
+      'primary',
+    );
+    save.disabled = true;
+    input.oninput = () => {
+      save.disabled = !input.value.trim();
+    };
+    row.append(input, save);
+    if (configured)
+      row.append(
+        actionButton('Remove key', () =>
+          confirm(
+            'Remove OpenAI key?',
+            'This stops Astrid on this terminal and removes her from Calls.',
+            () => refresh('DELETE', { serial }),
+            'Remove key',
+          ),
+        ),
+      );
+    panel.replaceChildren(
+      bar,
+      row,
+      el(
+        'small',
+        'Astrid appears in Calls. The first key enables her automatically. The terminal retrieves the key over HTTPS when a conversation starts.',
+      ),
+    );
+  }
+  section.addEventListener('toggle', () => {
+    revision++;
+    panel.replaceChildren();
+    editor.replaceChildren();
+    if (section.open)
+      refresh('GET').catch((error) => {
+        panel.textContent = error.message;
+      });
+  });
+}
+
 /** @param {HTMLDetailsElement} section @param {string} id */
 function buildTelevision(section, id) {
   let waitingForBooking = false;
@@ -2362,8 +3045,10 @@ function buildTelevision(section, id) {
       return;
     }
     if (tv.result) body.append(el('small', tv.result));
-    const channels = el('details', null, 'tv-channels');
-    const summary = el('summary');
+    const actions = el('div', null, 'tv-bar tv-actions');
+    body.append(actions);
+    const channels = el('div', null, 'tv-channels');
+    const summary = el('strong');
     const search = el('input');
     search.type = 'search';
     search.placeholder = 'Find a channel';
@@ -2382,11 +3067,13 @@ function buildTelevision(section, id) {
     });
     const save = actionButton(
       'Save channels',
-      () =>
-        refresh({
+      async () => {
+        await refresh({
           action: 'select',
           visible: report.channels.filter((_, i) => boxes[i].checked).map((c) => c.id),
-        }),
+        });
+        channels.closest('dialog')?.close();
+      },
       'primary',
     );
     const count = () => {
@@ -2415,9 +3102,25 @@ function buildTelevision(section, id) {
       actionButton('Select shown', () => mark(true)),
       actionButton('Clear shown', () => mark(false)),
     );
-    channels.append(summary, tools, list, empty, save);
-    if (boxes.length) body.append(channels);
-    else
+    channels.append(tools, list, empty, save);
+    if (boxes.length) {
+      const visible = report.channels.filter((c) => c.visible).length;
+      actions.append(
+        actionButton(
+          'Visible channels · ' + visible + ' of ' + boxes.length,
+          () => {
+            search.value = '';
+            search.dispatchEvent(new Event('input'));
+            boxes.forEach((b, i) => (b.checked = report.channels[i].visible));
+            count();
+            tvDialog('Visible channels', channels);
+          },
+          'secondary',
+          'television',
+        ),
+      );
+      channels.insertBefore(summary, list);
+    } else
       body.append(
         el('div', 'Scan channels to set up the TV guide and schedule recordings.', 'tv-note'),
       );
@@ -2463,6 +3166,7 @@ function buildTelevision(section, id) {
               start: from,
               end: until,
             });
+            form.closest('dialog')?.close();
           } catch (error) {
             if (!serverConflict(error)) throw error;
           }
@@ -2471,21 +3175,32 @@ function buildTelevision(section, id) {
       ),
     );
     form.onsubmit = (e) => e.preventDefault();
+    const recordings = el('div', null, 'tv-recordings');
+    actions.append(
+      actionButton(
+        'Recordings (' + report.recordings.length + ')',
+        () => tvDialog('Recordings', recordings),
+        'secondary',
+        'video',
+      ),
+    );
     if (boxes.length) {
-      const manual = el('details', null, 'tv-channels');
-      manual.append(el('summary', 'Enter recording times manually'), form);
-      body.append(
+      actions.append(
+        actionButton(
+          'Set times manually',
+          () => tvDialog('Manual recording', form),
+          'secondary',
+          'time',
+        ),
         actionButton(
           'New recording',
           () => openRecordingGuide(url, report, refresh),
           'primary',
           'plus',
         ),
-        manual,
       );
     }
-    body.append(el('h3', 'Recordings (' + report.recordings.length + ')'));
-    if (!report.recordings.length) body.append(el('small', 'No recordings scheduled or saved.'));
+    if (!report.recordings.length) recordings.append(el('p', 'No recordings scheduled or saved.'));
     for (const r of [...report.recordings].sort((a, b) => a.start - b.start)) {
       const row = el('div', null, 'tv-bar tv-recording');
       const name = report.channels.find((c) => c.id === r.channel)?.name || String(r.channel);
@@ -2499,10 +3214,14 @@ function buildTelevision(section, id) {
             ' · ' +
             dates.format(new Date(r.start * 1000)) +
             ' – ' +
-            dates.format(new Date(r.end * 1000)),
+            (new Date(r.start * 1000).toDateString() === new Date(r.end * 1000).toDateString()
+              ? new Date(r.end * 1000).toLocaleTimeString(undefined, { timeStyle: 'short' })
+              : dates.format(new Date(r.end * 1000))),
         ),
       );
-      row.append(info, el('span', r.state, 'tv-state'));
+      const badge = el('span', r.state, 'tv-state');
+      badge.dataset.state = r.state;
+      row.append(info, badge);
       const cancel = ['scheduled', 'recording'].includes(r.state);
       const label = cancel ? 'Cancel recording' : 'Delete recording';
       row.append(
@@ -2510,17 +3229,35 @@ function buildTelevision(section, id) {
           confirm(
             label + '?',
             r.title,
-            () => refresh({ action: cancel ? 'cancel' : 'delete', recording: r.id }),
+            async () => {
+              await refresh({ action: cancel ? 'cancel' : 'delete', recording: r.id });
+              recordings.closest('dialog')?.close();
+            },
             label,
           ),
         ),
       );
-      body.append(row);
+      recordings.append(row);
     }
   }
   section.addEventListener('toggle', () => {
     if (section.open) refresh().catch((error) => (body.textContent = error.message));
   });
+}
+
+/** @param {string} title @param {HTMLElement} content */
+function tvDialog(title, content) {
+  const dialog = el('dialog', null, 'tv-manager');
+  dialog.setAttribute('aria-label', title);
+  const header = el('div', null, 'tv-bar');
+  header.append(
+    el('h2', title),
+    actionButton('Close', () => dialog.close()),
+  );
+  dialog.append(header, content);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 /** @param {string} details */
@@ -2569,7 +3306,7 @@ function blockOverlap(report, start, end) {
   return true;
 }
 
-// @llr LLR-SRV-CONFIG-021
+// @llr LLR-SRV-CONFIG-029
 /** @param {string} url
  * @param {NonNullable<import('../types/contracts').Television['report']>} report
  * @param {(request:import('../types/contracts').JsonObject)=>Promise<void>} schedule */

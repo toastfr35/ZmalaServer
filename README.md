@@ -3,6 +3,7 @@
 This repository contains the Zmala Pi server.
 
 - [Technical guide](docs/server.md)
+- [Television](docs/server.md#television-and-recordings), [Radio](docs/server.md#radio-favourites) and [Astrid](docs/server.md#managing-astrid)
 - [Development and requirements](docs/general.md)
 - [Editable installation and administration guide](docs/server_prep.docx)
 - [Peer interface contracts](requirements/README.md)

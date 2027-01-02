@@ -196,6 +196,8 @@ class Store {
       audio_profile: p.audio_profile || 'normal',
       video_resolution: p.video_resolution || '720p',
       video_fps: p.video_fps ?? 15,
+      ...require('./astrid').astridStatus(this, id),
+      radio_stations: require('./radio').favourites(p),
       auto_framing: p.auto_framing === true,
       carousel_portraits: p.carousel_portraits ?? 3,
       // @llr LLR-SRV-CONFIG-025
@@ -269,6 +271,8 @@ class Store {
       'language',
       'auto_answer',
       'auto_answer_seconds',
+      'astrid_enabled',
+      'astrid_captions',
       'auto_framing',
       'c20_speaker_volume',
       'ringtone_volume',
@@ -289,6 +293,9 @@ class Store {
       keys.some((key) => !own(expected, key))
     )
       throw Error('Invalid local terminal settings.');
+    const astridField = keys.find((key) => key === 'astrid_enabled' || key === 'astrid_captions');
+    if (astridField && (keys.length !== 1 || typeof changes[astridField] !== 'boolean'))
+      throw Error('Invalid Astrid setting.');
     const current = /** @type {unknown} */ (this.config(id));
     const values = /** @type {Record<string, unknown>} */ (current);
     if (
@@ -303,6 +310,13 @@ class Store {
     // persistence barrier, but must not create another revision or SD write.
     if (keys.every((key) => isDeepStrictEqual(values[key], changes[key]))) return;
     const p = this.requireTerminal(id);
+    if (astridField) {
+      require('./astrid').changeAstrid(this, id, {
+        serial: values.device_id,
+        [astridField === 'astrid_enabled' ? 'enabled' : 'captions']: changes[astridField],
+      });
+      return;
+    }
     this.setSettings(id, { display_name: p.display_name, ...p.terminal_settings, ...changes });
   }
   // @llr LLR-SRV-DIR-027

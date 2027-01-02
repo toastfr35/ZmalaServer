@@ -1,11 +1,11 @@
 // @test S-LLT-027
-// @requirements LLR-SRV-DIR-033, LLR-SRV-UI-012, LLR-SRV-UI-013, LLR-SRV-UI-014, LLR-SRV-UI-015, LLR-SRV-UI-017, LLR-SRV-CONFIG-018
+// @requirements LLR-SRV-DIR-033, LLR-SRV-UI-012, LLR-SRV-UI-013, LLR-SRV-UI-014, LLR-SRV-UI-015, LLR-SRV-UI-017, LLR-SRV-CONFIG-018, LLR-SRV-CONFIG-029, LLR-SRV-CONFIG-030, LLR-SRV-CONFIG-031, LLR-SRV-CONFIG-032
 // @environment display
-// @plan Render the actual admin HTML/CSS/controllers in headless Chromium with every API replaced by a deterministic fixture. Verify fixed C10/C20 media information without camera, microphone or speaker selectors. Check GIF guidance and first-frame dimensions against accepted and rejected synthetic files. Check six English pages and sign-in at 320, 390, 700 and 1920 pixels, narrow labelled rows, touch sizes, modal scrolling, focused drafts and editor-local errors/cancellation. Check readable supporting text and desktop action targets, name-first terminal choices, unsaved-state feedback and a save bar that stays within the viewport while scrolled.
+// @plan Render the actual admin HTML/CSS/controllers in headless Chromium with every API replaced by a deterministic fixture. Verify fixed C10/C20 media information without camera, microphone or speaker selectors. Check GIF guidance and first-frame dimensions against accepted and rejected synthetic files. Check six English pages and sign-in at 320, 390, 700 and 1920 pixels, narrow labelled rows, touch sizes, modal scrolling, focused drafts and editor-local errors/cancellation. Check readable supporting text and desktop action targets, name-first terminal choices, unsaved-state feedback and a save bar that stays within the viewport while scrolled. Check ordered terminal sections, TV dialogs, favourites, profile edits and the usage chart.
 // Switch appearance with the keyboard, verify persistence across navigation, and inspect both themes. Verify recording conflict dialogs, channel-first recording selection and exact broadcast times on mobile and desktop. Verify Device details is first and the other terminal sections open individually.
 // Filter the account list and check that re-created rows show a decoded portrait or the account initial.
 // Follow a non-default terminal identifier from Accounts and verify the selected device and subsequent selection on reload.
-// @pass All computed layout and interaction assertions must pass against the mocked API; no live service or account is changed.
+// @pass All computed layout and interaction assertions must pass against the mocked API; no live service or account is changed. The controls act on the selected device and keep the current draft and incomplete usage warning visible where applicable.
 
 'use strict';
 const test = require('node:test');
@@ -67,6 +67,65 @@ test('admin component fits phones and desktop and preserves modal drafts', async
       else if (!signedIn) {
         status = 401;
         body = { error: 'Sign in' };
+      } else if (name.startsWith('/api/radio-logos/')) {
+        return route.fulfill({
+          contentType: 'image/png',
+          body: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            'base64',
+          ),
+        });
+      } else if (name === '/api/radio') {
+        if (route.request().method() === 'PUT')
+          assert.deepEqual(route.request().postDataJSON(), {
+            stations: ['new', 'old'],
+            expected: ['old'],
+          });
+        body = {
+          stations: [{ key: 'old', name: 'FIP', codec: 'MP3' }],
+          results: [{ key: 'new', name: 'RMC', codec: 'AAC' }],
+          logos: {
+            old: '/api/radio-logos/' + 'a'.repeat(64) + '.png',
+            new: 'https://example.invalid/remote.png',
+          },
+        };
+      } else if (name === '/api/astrid/usage') {
+        const totals = {
+          calls: 2,
+          seconds: 95,
+          voice: 0.079,
+          reasoning: 0.008,
+          searches: 2,
+          web: 0.02,
+          total: 0.107,
+          partial: 1,
+        };
+        body = {
+          since: '2027-01-01',
+          today: totals,
+          month: totals,
+          observed: 2,
+          projected: 1.66,
+          daily: Array.from({ length: 30 }, (_, i) => ({
+            date: '2027-01-' + String(i + 1).padStart(2, '0'),
+            total: i === 29 ? 0.107 : 0,
+          })),
+        };
+      } else if (name === '/api/astrid') {
+        const update = route.request().postDataJSON();
+        body = {
+          defaults: {
+            greeting: 'Bonjour',
+            personality: 'Calme',
+            goals: 'Aider',
+            household: '',
+            preferences: '',
+          },
+          memory: { notes: ['Aime · jazz'], enabled: true, revision: '' },
+          ...update?.memory,
+          astrid_configured: !!update,
+          astrid_enabled: !!update && update.enabled !== false,
+        };
       } else if (name === '/api/television') {
         if (route.request().method() === 'POST') scheduled = route.request().postDataJSON();
         body =
@@ -231,6 +290,8 @@ test('admin component fits phones and desktop and preserves modal drafts', async
           [
             'Device details',
             'Television',
+            'Radio',
+            'Astrid',
             'Calls',
             'Video',
             'Audio',
@@ -242,7 +303,65 @@ test('admin component fits phones and desktop and preserves modal drafts', async
           await page.locator('.terminal-section[open]').getAttribute('data-section'),
           'device-details',
         );
+        const astrid = page.locator('.terminal-astrid');
+        await astrid.locator('summary').click();
+        await astrid.getByRole('button', { name: 'Usage & costs' }).click();
+        const usage = page.getByRole('dialog', { name: 'Usage & costs' });
+        await usage.getByText('$1.66').waitFor();
+        await usage.getByText(/incomplete usage/).waitFor();
+        assert.equal(await usage.locator('.usage-chart button').count(), 30);
+        assert.ok(await usage.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+        await usage.getByRole('button', { name: 'Close' }).click();
+        await astrid.getByLabel('People and household').fill('Une famille');
+        await astrid.getByRole('button', { name: 'Save profile' }).click();
+        await astrid.getByText('Profile saved for the next conversation.').waitFor();
+        await astrid.getByLabel('Memory note').fill('Jazz et piano');
+        await astrid.getByRole('button', { name: 'Save memory' }).click();
+        await astrid.getByRole('button', { name: 'Save memory', disabled: true }).waitFor();
+        assert.equal(await astrid.getByLabel('Memory note').inputValue(), 'Jazz et piano');
+        await astrid.getByRole('button', { name: 'Unpin', exact: true }).click();
+        assert.equal(await astrid.getByLabel('Long-term note').inputValue(), 'Jazz et piano');
+        await astrid.getByRole('button', { name: 'Pin', exact: true }).click();
+        await astrid.getByRole('button', { name: 'Add long-term note' }).click();
+        await astrid.getByLabel('Long-term note').fill('Tomates');
+        await astrid.getByLabel('Search long-term memory').fill('Absent');
+        await astrid.getByText('No matching notes.').waitFor();
+        await astrid.getByLabel('Search long-term memory').fill('');
+        await astrid.getByRole('button', { name: 'Save memory' }).click();
+        await astrid.getByRole('button', { name: 'Save memory', disabled: true }).waitFor();
+        assert.equal(await astrid.getByLabel('Long-term note').inputValue(), 'Tomates');
+        const input = astrid.getByLabel('OpenAI API key');
+        await input.fill('sk-test-0000000000000000000');
+        assert.equal(await input.getAttribute('type'), 'password');
+        await astrid.getByRole('button', { name: 'Save key' }).click();
+        await astrid.getByRole('button', { name: 'Disable Astrid' }).click();
+        await astrid.getByRole('button', { name: 'Enable Astrid' }).waitFor();
+        assert.equal(await astrid.locator('input[type=password]').inputValue(), '');
+        assert.ok(await astrid.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+        const radio = page.locator('.terminal-radio');
+        await radio.locator('summary').click();
+        await radio.getByRole('button', { name: 'Add RMC' }).click();
+        assert.equal(await radio.locator('.radio-station img').count(), 1);
+        await radio.getByRole('button', { name: 'Move up RMC' }).click();
+        await radio.getByRole('button', { name: 'Save favourites' }).click();
+        await radio.getByText('Favourites saved').waitFor();
+        assert.ok(await radio.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
         await page.locator('.terminal-section[data-section="television"] > summary').click();
+        await page.getByRole('button', { name: /Visible channels/ }).click();
+        const channels = page.getByRole('dialog', { name: 'Visible channels' });
+        await channels.getByLabel('Find a channel').fill('Seven');
+        await channels.getByRole('button', { name: 'Close' }).click();
+        await page.getByRole('button', { name: /^Recordings \(/ }).click();
+        const recordings = page.getByRole('dialog', { name: 'Recordings' });
+        await recordings.getByText('Film', { exact: true }).waitFor();
+        assert.ok(await recordings.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Set times manually' }).click();
+        await page
+          .getByRole('dialog', { name: 'Manual recording' })
+          .getByLabel('Title')
+          .fill('Film');
+        await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'New recording', exact: true }).click();
         const guide = page.locator('dialog.tv-guide');
         assert.equal(await guide.locator('.tv-show').count(), 0);

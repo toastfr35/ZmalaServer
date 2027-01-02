@@ -1,0 +1,24 @@
+active: true
+area: Terminal configuration
+derived: false
+header: Administration of the shared voice assistant
+level: 13.0
+links:
+- PROD009: null
+- PROD011: null
+- PROD012: null
+normative: true
+ref: ''
+references:
+- path: tests/server/HLT/assistant-settings.test.js
+  type: file
+reviewed: null
+scope: Core
+text: |
+  Administrators shall control assistant availability, captions, household
+  profile and shared memories per enrollment. They shall be able to review
+  estimated usage costs without receiving the stored provider key or any
+  raw conversation in the report.
+verification: |
+  Configure a test key and profile, start a device session, compare the
+  device response with ordinary views and verify the separate report.

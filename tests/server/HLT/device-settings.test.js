@@ -1,8 +1,8 @@
 // @test S-HLT-010
-// @requirements HLR-SRV-CONFIG-014, HLR-SRV-CONFIG-015
+// @requirements HLR-SRV-CONFIG-014, HLR-SRV-CONFIG-015, HLR-SRV-CONFIG-027
 // @environment portable
-// @plan Check USB idle defaults, accepted intervals, persistence and invalid values. Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, overlap protection, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget.
-// @pass All named assertion cases must pass; skips and visual/hardware checks are recorded separately.
+// @plan Check USB idle defaults, accepted intervals, persistence and invalid values. Send valid, invalid, foreign and stale setting updates through HTTP, reload the store and inspect generated device configuration; verify per-channel guide requests, overlap protection, caching, validation, TV command acknowledgement and channel selection, assert device ownership, persistence, privacy and answer-delay ring budget. Request channel logos and listings, simulate delayed replies and book using the reported guide.
+// @pass All named assertion cases must pass; skips and visual/hardware checks are recorded separately. Only the requested service is returned and stale responses do not replace accepted data.
 
 'use strict';
 const { test } = require('node:test');

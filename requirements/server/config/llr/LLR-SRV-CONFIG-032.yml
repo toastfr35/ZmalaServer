@@ -1,0 +1,39 @@
+active: true
+area: Terminal configuration
+derived: false
+header: Assistant usage receipts and cost estimates
+level: 116.0
+links:
+- HLR-SRV-CONFIG-028: null
+normative: true
+ref: ''
+references:
+- path: zmala_server/astrid-usage.js
+  type: file
+- path: tests/server/LLT/astrid-usage.test.js
+  type: file
+- path: zmala_server/http/admin-routes.js
+  type: file
+- path: zmala_server/http/device-routes.js
+  type: file
+- path: zmala_server/web/admin-terminals.js
+  type: file
+- path: tests/server/LLT/admin-view.test.js
+  type: file
+reviewed: null
+scope: Core
+text: |
+  Administrators shall see estimated Astrid costs per enrollment over HTTPS.
+  Count a usage receipt once, reject nonnumeric usage fields and retain only
+  daily totals and temporary deduplication data. Show USD estimates for voice,
+  model use and web search, a daily chart, monthly projection and incomplete totals.
+  The server shall group costs by UTC end date. Report today, month to
+  date, a month-end estimate based on observed days, and 30 daily values.
+  Accept versioned receipts from the authenticated terminal for up to 31
+  days. Retain at most 400 days. Report incomplete sessions explicitly.
+  Use duration, searches and cached, input and output token counts with
+  separate short and long rates. Exclude raw speech, prompts, transcripts,
+  keys and provider response identifiers. Describe totals as estimates.
+verification: |
+  Check receipt validation and replay, HTTPS, month boundaries, cost
+  categories, incomplete data, no history and a different enrollment.
